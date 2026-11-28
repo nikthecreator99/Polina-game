@@ -780,3 +780,24 @@ canvas#game {
 .yard-mode .unwrapped {display:block;position:relative;margin:12px auto;width:105px;height:48px;border-radius:4px;transform:rotate(-7deg);background:repeating-linear-gradient(90deg,transparent 0 18px,#573821 19px 21px),repeating-linear-gradient(0deg,#986046 0 17px,#633e29 18px 21px);box-shadow:inset 0 2px 2px #d99b70;clip-path:polygon(0 0,78% 0,80% 13%,87% 18%,94% 13%,100% 23%,100% 100%,0 100%)}
 .unwrapped:after {content:'';position:absolute;inset:0 50% 0 0;background:linear-gradient(100deg,#9c4831,#ca6947 76%,#eee1be 78%,#c4b79c);animation:peel .7s ease-out both;transform-origin:left}
 @keyframes peel {from{transform:scaleX(1.85)}to{transform:scaleX(1)}}
+
+/* Панорама главы: панель и кнопка запуска остаются под рукой. */
+#map-scroll {position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none}
+#map-scroll::-webkit-scrollbar {display:none}
+#map-scene {position:relative;height:100%;background-size:auto 100%;background-repeat:repeat-x;background-position:left center;touch-action:pan-x}
+#map-bg {display:none}
+#map-stops,.map-stop {touch-action:pan-x}
+#map-play {z-index:3;bottom:4%;left:50%;transform:translateX(-50%);width:clamp(142px,24vw,245px);height:clamp(42px,10vh,70px);font:700 clamp(21px,4vh,34px) Georgia,serif}
+#map-prev,#map-next,#tour-skip {z-index:3;position:absolute;bottom:4%;border:2px solid #bd9253;border-radius:25px;background:#fff1d4;color:#59391c;font:bold 28px Georgia;min-width:48px;height:44px;cursor:pointer}
+#map-prev {left:max(14px,var(--safe-l))} #map-next {right:max(14px,var(--safe-r))}
+#map-prev:disabled,#map-next:disabled {opacity:.38}
+#yard-guide {display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+#yard-guide article {display:flex;align-items:center;gap:8px;background:#faf0d9;border:1px solid #dcc392;border-radius:12px;padding:7px}
+#yard-guide img {width:clamp(36px,7vw,74px);height:clamp(40px,10vh,76px);object-fit:contain}
+#yard-guide b {font:700 clamp(15px,2.6vh,21px) Georgia;color:#654126}
+#yard-guide article p {margin:3px 0 0;font-size:clamp(12px,2.15vh,16px);line-height:1.22}
+#yard-guide small {grid-column:1/-1;text-align:center;color:#6c5a43}
+#screen-intro.yard-intro .card {width:min(790px,94vw);max-height:94dvh;overflow-y:auto;padding:clamp(10px,3vh,24px)}
+#yard-tour {position:absolute;inset:0;z-index:8;pointer-events:none;text-align:center;padding-top:max(14px,var(--safe-t))}
+#tour-note {display:inline-block;padding:9px 22px;border-radius:24px;background:#fff1d9;color:#59391c;border:2px solid #b68a48;font:700 clamp(16px,3vh,23px) Georgia}
+#tour-skip {pointer-events:auto;right:4%;font-size:17px;padding:0 14px}

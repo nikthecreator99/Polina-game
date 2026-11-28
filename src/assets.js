@@ -2,6 +2,19 @@
 // игра рисует запасные фигуры кодом.
 
 const LIST = {
+  yard_bucket: 'img/yard/bucket.webp',
+  yard_cable: 'img/yard/cable.webp',
+  yard_iron: 'img/yard/iron.webp',
+  yard_pipe: 'img/yard/pipe.webp',
+  yard_sand: 'img/yard/sand.webp',
+  yard_scale: 'img/yard/scale.webp',
+  yard_shed: 'img/yard/shed.webp',
+  yard_shoe: 'img/yard/shoe.webp',
+  yard_shop: 'img/yard/shop.webp',
+  yard_spool: 'img/yard/spool.webp',
+  yard_spoon: 'img/yard/spoon.webp',
+  yard_tap: 'img/yard/tap.webp',
+
   sky: 'img/bg/sky.jpg',
   village: 'img/bg/village.webp',
   station: 'img/bg/station.webp',

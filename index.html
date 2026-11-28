@@ -44,6 +44,7 @@
       <div class="choco-shelf"><button data-flavour="молочная">Молочная</button><button data-flavour="ореховая">С орехами</button><button data-flavour="сливочная">Сливочная</button></div>
     </div>
   </section>
+  <div id="yard-tour" class="hidden"><b id="tour-note"></b><button id="tour-skip">Пропустить ›</button></div>
   <!-- Экраны -->
   <section id="screen-menu" class="screen">
     <div class="menu-hero" id="menu-hero">
@@ -64,11 +65,12 @@
   </section>
 
   <section id="screen-levels" class="screen levels-map hidden">
-    <div id="map-scene" class="map-scene">
+    <div id="map-scroll"><div id="map-scene" class="map-scene">
       <img id="map-bg" class="map-bg" alt="">
       <div id="map-stops"></div>
+    </div></div>
       <button id="map-play" class="btn secondary map-play">Играть ▶</button>
-    </div>
+    <button id="map-prev" aria-label="Листать влево">‹</button><button id="map-next" aria-label="Листать вправо">›</button>
     <h2 id="map-title" class="map-title"></h2>
     <button class="btn map-back" data-action="menu">← Назад</button>
   </section>
@@ -108,7 +110,7 @@
     <div class="card">
       <p class="eyebrow" id="intro-eyebrow"></p>
       <h2 id="intro-title"></h2>
-      <p id="intro-text"></p>
+      <div id="yard-guide" class="hidden"><article><img src="img/yard/cable.webp" alt=""><div><b>Ищи блеск</b><p>Пройдись по двору и загляни под мостки. Подойди к находке и нажми «Копать».</p></div></article><article><img src="img/yard/bucket.webp" alt=""><div><b>Тяни и складывай</b><p>Зажми «Тянуть» до конца. В ведре три места, тяжёлая железка занимает два.</p></div></article><article><img src="img/yard/scale.webp" alt=""><div><b>Сдай на вес</b><p>Иди вправо к зелёной приёмке. Нажми «Сдать». За медь заплатят больше.</p></div></article><article><img src="img/yard/shop.webp" alt=""><div><b>Выбери шоколадку</b><p>Собери 15 ₽ и зайди в жёлтый магазин правее приёмки. Не хватило? Вернись во двор.</p></div></article><small>На клавиатуре действие — X, прыжок — пробел.</small></div><p id="intro-text"></p>
       <ul id="intro-hints" class="hints">
         <li><b>◀ ▶</b> слева: бежать</li>
         <li><b>⤒</b> справа: прыжок (держи дольше, чтобы прыгнуть выше)</li>

@@ -300,6 +300,9 @@ function openIntro(i) {
   $('intro-eyebrow').textContent = L.chapter;
   $('intro-title').textContent = L.title;
   $('intro-text').textContent = L.text;
+  $('intro-text').classList.toggle('hidden', !!L.mission);
+  $('yard-guide').classList.toggle('hidden', !L.mission);
+  $('screen-intro').classList.toggle('yard-intro', !!L.mission);
   $('intro-hints').classList.toggle('hidden', i !== 0);
   mode = 'intro';
   show('intro');
@@ -353,9 +356,32 @@ function startLevel() {
   game.snapCamera();
   $('hud-title').textContent = L.title;
   input.reset();
-  mode = 'play';
-  show(null);
+  if (L.mission) {
+    mode = 'tour';
+    tourTime = 0;
+    show('tour');
+    $('yard-tour').classList.remove('hidden');
+    updateTour(0);
+  } else {
+    mode = 'play';
+    show(null);
+  }
 }
+let tourTime = 0;
+function finishTour() {
+  if(mode !== 'tour') return;
+  $('yard-tour').classList.add('hidden');
+  game.snapCamera(); input.reset(); mode='play'; show(null);
+}
+function updateTour(dt) {
+  tourTime += dt;
+  game.tourCamera(tourTime);
+  const caption = tourTime<1.25 ? 'Магазин · шоколадка за 15 ₽' :
+    tourTime<2.7 ? 'Приёмка · здесь взвешивают металл' : 'Оба домика справа от двора →';
+  if ($('tour-note').textContent !== caption) $('tour-note').textContent=caption;
+  if(tourTime>=4.9) finishTour();
+}
+$('tour-skip').addEventListener('click',finishTour);
 
 // ---------- звёзды ----------
 // 1 звезда — за то, что дошла до конца; ещё одна — если собрано 70% монеток и больше;
@@ -390,24 +416,19 @@ function openLevels() {
 function renderMap() {
   const chapter = LEVELS[mapSel].chapter;
   const M = MAPS[chapter];
-  $('map-bg').src = M.img;
+  $('map-scene').style.backgroundImage = 'url('+M.img+')';
   $('screen-levels').style.setProperty('--map-art', `url("${M.img}")`);
   $('map-title').textContent = chapter;
   const box = $('map-stops');
   box.innerHTML = '';
   LEVELS.forEach((L, i) => {
-    const r = M.stops[L.id];
-    if (L.chapter !== chapter || !r) return;
+    if (L.chapter !== chapter) return;
     const locked = i + 1 > save.unlocked;
     const stars = (save.stars || {})[L.id] || 0;
     const b = document.createElement('button');
     b.className = 'map-stop';
     b.classList.toggle('sel', i === mapSel);
     b.classList.toggle('locked', locked);
-    b.style.left = `${(r[0] / M.w) * 100}%`;
-    b.style.top = `${(r[1] / M.h) * 100}%`;
-    b.style.width = `${((r[2] - r[0]) / M.w) * 100}%`;
-    b.style.height = `${((r[3] - r[1]) / M.h) * 100}%`;
     b.innerHTML = `<span class="badge"><b>${i + 1}</b></span><span class="plate"><span class="name">${L.title}</span>${
       locked ? '<span class="lock">🔒 Сначала пройди уровень ' + i + '</span>' : L.mission ? (save.yardComplete ? '<span class="lock">Пройдено ✓</span>' : '') : `<span class="stars">${starsHtml(stars)}</span>`}</span>`;
     b.addEventListener('click', () => {
@@ -418,32 +439,34 @@ function renderMap() {
     });
     box.appendChild(b);
   });
-  const p = M.play;
-  const pl = $('map-play');
-  pl.style.left = `${(p[0] / M.w) * 100}%`;
-  pl.style.top = `${(p[1] / M.h) * 100}%`;
-  pl.style.width = `${((p[2] - p[0]) / M.w) * 100}%`;
-  pl.style.height = `${((p[3] - p[1]) / M.h) * 100}%`;
   layoutMap();
 }
-// Карта закрывает экран целиком (лишнее по краям обрезается), в центре — станции и кнопка «Играть».
 function layoutMap() {
-  const M = MAPS[LEVELS[mapSel].chapter];
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const boxes = [...Object.values(M.stops), M.play];
-  const xMin = Math.min(...boxes.map((r) => r[0]));
-  const xMax = Math.max(...boxes.map((r) => r[2]));
-  const s = Math.min(Math.max(vw / M.w, vh / M.h), vw / (xMax - xMin + 96));
-  const W = M.w * s;
-  const H = M.h * s;
-  const fx = (xMin + xMax) / 2;
-  const fy = (Math.min(...boxes.map((r) => r[1])) + Math.max(...boxes.map((r) => r[3]))) / 2;
-  const left = Math.min(0, Math.max(vw - W, vw / 2 - fx * s));
-  const top = H < vh ? (vh - H) / 2 : Math.min(0, Math.max(vh - H, vh / 2 - fy * s));
-  const sc = $('map-scene');
-  Object.assign(sc.style, { width: `${W}px`, height: `${H}px`, left: `${left}px`, top: `${top}px` });
-  sc.style.setProperty('--s', s);
+  const track=$('map-scene'), scroll=$('map-scroll');
+  const stops=[...$('map-stops').children];
+  const h=scroll.clientHeight, w=scroll.clientWidth;
+  const unit=Math.max(.53,Math.min(1.25,h/850));
+  const step=570*unit, card=418*unit;
+  const margin=Math.max(card*.56,w*.45);
+  track.style.width=(2*margin+(stops.length-1)*step)+'px';
+  track.style.setProperty('--s',unit);
+  stops.forEach((node,i)=>{
+    const x=margin+i*step;
+    Object.assign(node.style,{left:(x-card/2)+'px',width:card+'px',height:(210*unit)+'px',
+      top:([.48,.32,.24,.38][i%4]*h)+'px'});
+  });
+  const chosen=track.querySelector('.sel');
+  if(chosen) scroll.scrollLeft=chosen.offsetLeft+chosen.offsetWidth/2-w/2;
+  mapArrows();
+}
+function mapArrows(){
+  const sc=$('map-scroll');
+  $('map-prev').disabled=sc.scrollLeft<2;
+  $('map-next').disabled=sc.scrollLeft+sc.clientWidth>=sc.scrollWidth-2;
+}
+$('map-scroll').addEventListener('scroll',mapArrows,{passive:true});
+for(const [id,dir] of [['map-prev',-1],['map-next',1]]){
+  $(id).addEventListener('click',()=>$('map-scroll').scrollBy({left:dir*$('map-scroll').clientWidth*.68,behavior:'smooth'}));
 }
 window.addEventListener('resize', () => { if (mode === 'levels') layoutMap(); });
 $('map-play').addEventListener('click', () => openIntro(mapSel));
@@ -488,7 +511,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
-  if (game && mode === 'play') game.step(dt);
+  if (mode === 'tour') updateTour(dt);
+  else if (game && mode === 'play') game.step(dt);
   input.endFrame();
 
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
