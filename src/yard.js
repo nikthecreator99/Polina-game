@@ -9,6 +9,9 @@ const finds = [
   [32, 'Целый моток меди!', 10, 1], [39, 'Латунный краник', 4, 1],
   [43, 'Старая подкова', 2, 1],
 ];
+// Медный моток длиннее обычного провода и выходит из земли медленнее.
+function pullDuration(site) { return site.value === 10 ? 1.8 : 1.45; }
+const GREEN_FROM = 0.53, GREEN_TO = 0.89;
 const scaleX = 48 * T, shopX = 56 * T;
 function oval(c,x,y,a,b,color) {
   c.fillStyle=color; c.beginPath(); c.ellipse(x,y,a,b,0,0,Math.PI*2); c.fill();
@@ -58,16 +61,24 @@ export class Yard extends Game {
   update(dt){
     super.update(dt);
     const {site,scale,shop}=this.nearby();
-    if(this.working && (site!==this.working||!input.actionHeld)){this.working=null;this.pull=0}
-    if(this.working){
-      this.pull+=dt;
-      this.player.throwAnim=.11;
-      if(this.pull>=(site.value===10?1.35:.72)){
+    if (site !== this.working) this.working = null;
+    if (this.working) {
+      const copper = site.value >= 5;
+      const progress = this.pull / pullDuration(site);
+      const released = !input.actionHeld;
+      if ((copper && released && progress >= GREEN_FROM && progress <= GREEN_TO) ||
+          (!copper && !released && this.pull >= .72)) {
         site.taken=true;this.reveal={site,at:this.time};this.bucket.push(site);this.popup(site.x,site.y-55,site.name);
         this.puff(site.x,site.y,10);this.player.land=.2;this.player.fallV=1;this.working=null;
+      } else if (released || (copper && progress >= 1)) {
+        if (copper) this.events.message(progress < GREEN_FROM ? 'Рановато! Отпусти на зелёной полосе' : 'Соскользнула! Попробуй ещё раз');
+        this.working=null;
+      } else {
+        this.pull+=dt;
+        this.player.throwAnim=.11;
       }
     }
-    const label=site&&!site.taken?(this.used+site.size>3?'Ведро полно':site.dug?(this.working?'Тянем…':'Тянуть'):'Копать'):scale?'Сдать':shop?'Купить':'Искать';
+    const label=site&&!site.taken?(this.used+site.size>3?'Ведро полно':site.dug?(this.working ? (site.value>=5 && this.pull/pullDuration(site)>=GREEN_FROM && this.pull/pullDuration(site)<=GREEN_TO ? 'Отпусти!' : 'Тянем…') : 'Тянуть'):'Копать'):scale?'Сдать':shop?'Купить':'Искать';
     this.prompt=label;this.refresh();
   }
   drawYard(c){
@@ -89,6 +100,14 @@ export class Yard extends Game {
     if (this.reveal && this.time-this.reveal.at<1.15){
       const {site,at}=this.reveal;
       sprite(c,artKeys[this.sites.indexOf(site)],site.x,site.y-35-18*(this.time-at),52);
+    }
+    if (this.working && this.working.value >= 5) {
+      const width=88, x=this.working.x-width/2, y=this.working.y-85;
+      const progress=Math.min(1,this.pull/pullDuration(this.working));
+      c.fillStyle='#fff1c5'; c.fillRect(x-2,y-2,width+4,14);
+      c.fillStyle='#79573f'; c.fillRect(x,y,width,10);
+      c.fillStyle='#80bc54'; c.fillRect(x+width*GREEN_FROM,y,width*(GREEN_TO-GREEN_FROM),10);
+      c.fillStyle='#fff'; c.fillRect(x+width*progress-2,y-3,4,16);
     }
     const p=this.player;
     sprite(c,'bucket',p.x+(p.facing>0?-4:p.w+5),p.y+p.h-2,25);
