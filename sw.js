@@ -1,10 +1,12 @@
 // Офлайн-кэш: после первого открытия игра работает без интернета.
 // При каждом обновлении игры увеличивай VERSION, чтобы iPad подхватил новые файлы.
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE = `polina-${VERSION}`;
 const FILES = [
   './',
   './index.html',
+  './img/yard/shovel.webp',
+  './img/yard/chocolate.webp',
   './img/yard/bucket.webp',
   './img/yard/cable.webp',
   './img/yard/iron.webp',

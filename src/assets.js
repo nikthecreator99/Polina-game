@@ -2,6 +2,7 @@
 // игра рисует запасные фигуры кодом.
 
 const LIST = {
+  yard_shovel: 'img/yard/shovel.webp',
   yard_bucket: 'img/yard/bucket.webp',
   yard_cable: 'img/yard/cable.webp',
   yard_iron: 'img/yard/iron.webp',

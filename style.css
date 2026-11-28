@@ -801,3 +801,7 @@ canvas#game {
 #yard-tour {position:absolute;inset:0;z-index:8;pointer-events:none;text-align:center;padding-top:max(14px,var(--safe-t))}
 #tour-note {display:inline-block;padding:9px 22px;border-radius:24px;background:#fff1d9;color:#59391c;border:2px solid #b68a48;font:700 clamp(16px,3vh,23px) Georgia}
 #tour-skip {pointer-events:auto;right:4%;font-size:17px;padding:0 14px}
+
+.yard-mode .unwrapped {width:min(220px,34vw);height:clamp(52px,13vh,110px);background:transparent url("img/yard/chocolate.webp") center/contain no-repeat;transform:rotate(-3deg);clip-path:none;box-shadow:none}
+.yard-mode .unwrapped:after {display:none}
+.choco-shelf button:before {content:'';display:block;height:clamp(32px,9vh,65px);margin-bottom:5px;background:url("img/yard/chocolate.webp") center/contain no-repeat}

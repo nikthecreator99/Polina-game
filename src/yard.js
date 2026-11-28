@@ -11,7 +11,7 @@ const finds = [
 ];
 // Медный моток длиннее обычного провода и выходит из земли медленнее.
 function pullDuration(site) { return site.value === 10 ? 1.8 : 1.45; }
-const GREEN_FROM = 0.53, GREEN_TO = 0.89;
+const GREEN_FROM = 0.58, GREEN_TO = 0.79;
 const scaleX = 48 * T, shopX = 56 * T;
 function oval(c,x,y,a,b,color) {
   c.fillStyle=color; c.beginPath(); c.ellipse(x,y,a,b,0,0,Math.PI*2); c.fill();
@@ -28,6 +28,7 @@ export class Yard extends Game {
     super(def,events);
     this.sites=finds.map(([col,name,value,size])=>({x:(col+.5)*T,y:col===32?12*T:GROUND,name,value,size,dug:false,taken:false}));
     this.cash=0;this.bucket=[];this.pull=0;this.working=null;this.prompt='';
+    this.digAt = -Infinity;
     this.refresh();
   }
   get used(){return this.bucket.reduce((n,f)=>n+f.size,0)}
@@ -38,7 +39,14 @@ export class Yard extends Game {
     const {site,scale,shop}=this.nearby();
     if(site){
       if(this.used+site.size>3){this.events.message('Ведро заполнено. Приёмка справа →');return}
-      if(!site.dug){site.dug=true;this.puff(site.x,site.y,8);return}
+      if(!site.dug){
+        if(this.time-this.digAt<.32)return;
+        this.digAt=this.time;this.player.facing=site.x>=this.player.x+this.player.w/2?1:-1;
+        site.cuts=(site.cuts||0)+1;site.dug=site.cuts>=(site.value>=5?2:1);
+        this.puff(site.x,site.y,8);
+        if(!site.dug)this.popup(site.x,site.y-55,'Ещё раз лопатой!');
+        return;
+      }
       this.working=site;this.pull=0;
     }else if(scale && this.bucket.length){
       const pay=this.bucket.reduce((n,f)=>n+f.value,0);
@@ -52,6 +60,17 @@ export class Yard extends Game {
   buy(name){
     if(this.cash<PRICE || this.state!=='play')return;
     this.cash-=PRICE;this.state='done';this.events.treat(name);
+  }
+  hurt(dir){
+    const p=this.player;
+    this.working=null;this.pull=0;
+    p.invuln=2;p.vx=dir*310;p.vy=-390;this.shake=.18;
+    const dropped=this.bucket.pop();
+    if(dropped){
+      dropped.taken=false;dropped.loose=false;dropped.x=p.x+p.w/2;
+      dropped.y=this.groundBelow(dropped.x/T,(p.y+p.h-2)/T);
+      this.events.message('Гусь опрокинул ведро! Подбери находку рядом.');
+    }else this.events.message('Гусь щиплется! Перепрыгни его.');
   }
   nearby(){
     const p=this.player,x=p.x+p.w/2,y=p.y+p.h;
@@ -68,6 +87,11 @@ export class Yard extends Game {
       const released = !input.actionHeld;
       if ((copper && released && progress >= GREEN_FROM && progress <= GREEN_TO) ||
           (!copper && !released && this.pull >= .72)) {
+        if(site.value===10 && !site.loose){
+          site.loose=true;this.working=null;this.pull=0;
+          this.popup(site.x,site.y-55,'Моток поддался! Ещё рывок');
+          return;
+        }
         site.taken=true;this.reveal={site,at:this.time};this.bucket.push(site);this.popup(site.x,site.y-55,site.name);
         this.puff(site.x,site.y,10);this.player.land=.2;this.player.fallV=1;this.working=null;
       } else if (released || (copper && progress >= 1)) {
@@ -110,6 +134,9 @@ export class Yard extends Game {
       c.fillStyle='#fff'; c.fillRect(x+width*progress-2,y-3,4,16);
     }
     const p=this.player;
+    const swing=Math.max(0,1-(this.time-this.digAt)/.35);
+    c.save();c.translate(p.x+p.w/2+p.facing*10,p.y+p.h*.57);c.scale(p.facing,1);
+    c.rotate(-.35-.9*Math.sin(swing*Math.PI));sprite(c,'shovel',0,24,13);c.restore();
     sprite(c,'bucket',p.x+(p.facing>0?-4:p.w+5),p.y+p.h-2,25);
     c.restore();
   }
