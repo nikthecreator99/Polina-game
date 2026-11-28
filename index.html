@@ -34,11 +34,16 @@
       <div class="pad-arrow right">▶</div>
     </div>
     <div id="actions">
-      <button id="btn-throw" class="act-btn" aria-label="Бросить камень"><i class="stone-icon"></i></button>
+      <button id="btn-throw" class="act-btn" aria-label="Бросить камень"><i class="stone-icon"></i><span id="yard-verb"></span></button>
       <button id="btn-jump" class="act-btn big" aria-label="Прыжок">⤒</button>
     </div>
   </div>
 
+  <section id="screen-chocolate" class="screen dim hidden">
+    <div class="card"><p class="eyebrow">Магазин в Зелёном · 15 ₽</p><h2>Какую шоколадку берём?</h2>
+      <div class="choco-shelf"><button data-flavour="молочная">Молочная</button><button data-flavour="ореховая">С орехами</button><button data-flavour="сливочная">Сливочная</button></div>
+    </div>
+  </section>
   <!-- Экраны -->
   <section id="screen-menu" class="screen">
     <div class="menu-hero" id="menu-hero">
@@ -129,7 +134,7 @@
       <h2 id="complete-title">Ура!</h2>
       <div id="complete-stars" class="stars big"></div>
       <p id="complete-why" class="stars-why"></p>
-      <p id="complete-text"></p>
+      <div class="unwrapped" aria-hidden="true"></div><p id="complete-text"></p>
       <button class="btn primary" data-action="next-level">Дальше</button>
       <button class="btn link" data-action="menu">Главное меню</button>
     </div>

@@ -30,6 +30,7 @@ let mouse = { left: false, right: false, jump: false };
 let controlsEl, padEl, leftArrow, rightArrow, jumpBtn, throwBtn;
 
 function refresh() {
+  input.actionHeld = !!(touchState.throw || mouse.throw || keys.has('KeyX') || keys.has('KeyJ') || keys.has('ShiftLeft'));
   input.left = touchState.left || mouse.left || keys.has('ArrowLeft') || keys.has('KeyA');
   input.right = touchState.right || mouse.right || keys.has('ArrowRight') || keys.has('KeyD');
   // Если зажаты обе стороны (палец ровно посередине), никуда не бежим.
@@ -71,7 +72,7 @@ function onTouch(e) {
   const next = { left: false, right: false, jump: false };
   for (const t of e.touches) {
     const z = zoneAt(t.clientX, t.clientY);
-    if (z === 'left' || z === 'right' || z === 'jump') next[z] = true;
+    if (z === 'left' || z === 'right' || z === 'jump' || z === 'throw') next[z] = true;
   }
   if (e.type === 'touchstart') {
     for (const t of e.changedTouches) {
@@ -97,7 +98,7 @@ function onMouse(e) {
   const z = down ? zoneAt(e.clientX, e.clientY) : null;
   if (e.type === 'pointerdown' && z === 'throw') input.throwPressed = true;
   if (e.type === 'pointerdown' && z === 'jump' && !mouse.jump) input.jumpPressed = true;
-  mouse = { left: z === 'left', right: z === 'right', jump: z === 'jump' };
+  mouse = { throw: z === 'throw', left: z === 'left', right: z === 'right', jump: z === 'jump' };
   refresh();
 }
 

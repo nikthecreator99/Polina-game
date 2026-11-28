@@ -1,3 +1,4 @@
+import { Yard } from './yard.js';
 import { Game } from './game.js';
 import { LEVELS, MAPS } from './levels.js';
 import { CONFIG, OUTFITS, DEFAULT_OUTFIT } from './config.js';
@@ -40,7 +41,7 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // ---------- экраны ----------
-const SCREENS = ['menu', 'levels', 'wardrobe', 'shop', 'intro', 'pause', 'complete', 'gameover'];
+const SCREENS = ['menu', 'levels', 'wardrobe', 'shop', 'intro', 'pause', 'complete', 'gameover', 'chocolate'];
 function show(name) {
   for (const s of SCREENS) $(`screen-${s}`).classList.toggle('hidden', s !== name);
   const playing = name === null || name === 'pause';
@@ -57,6 +58,7 @@ function toast(text) {
 }
 
 function goMenu() {
+  document.body.classList.remove('yard-mode');
   game = null;
   preview = false;
   mode = 'menu';
@@ -305,7 +307,24 @@ function openIntro(i) {
 
 function startLevel() {
   const L = LEVELS[levelIndex];
-  game = new Game(L, {
+  document.body.classList.toggle('yard-mode', !!L.mission);
+  $('complete-stars').classList.toggle('hidden', !!L.mission);
+  $('complete-why').classList.toggle('hidden', !!L.mission);
+  $('btn-throw').setAttribute('aria-label', L.mission ? 'Действие' : 'Бросить камень');
+  const Session = L.mission ? Yard : Game;
+  game = new Session(L, {
+    yardHud: (slots, rubles, prompt) => {
+      const values = [['hud-lives', 'Ведро ' + slots + '/3'], ['hud-coins', rubles + ' / 15 ₽'], ['yard-verb', prompt || 'Искать']];
+      for (const [id, value] of values) if ($(id).textContent !== value) $(id).textContent = value;
+    },
+    message: toast,
+    choose: () => { mode = 'chocolate'; input.reset(); show('chocolate'); },
+    treat: (name) => {
+      if (!preview) { save.yardComplete = true; save.unlocked = Math.max(save.unlocked, levelIndex + 2); persist(); }
+      $('complete-title').textContent = 'Шоколадка твоя!';
+      $('complete-text').textContent = 'Полина разворачивает обёртку и откусывает первый квадратик. Сегодня у неё ' + name + ' шоколадка.';
+      show('complete'); mode = 'complete';
+    },
     onHud: ({ lives, coins }) => {
       $('hud-lives').textContent = '♥'.repeat(Math.max(0, lives));
       $('hud-coins').textContent = coins;
@@ -390,7 +409,7 @@ function renderMap() {
     b.style.width = `${((r[2] - r[0]) / M.w) * 100}%`;
     b.style.height = `${((r[3] - r[1]) / M.h) * 100}%`;
     b.innerHTML = `<span class="badge"><b>${i + 1}</b></span><span class="plate"><span class="name">${L.title}</span>${
-      locked ? '<span class="lock">🔒 Сначала пройди уровень ' + i + '</span>' : `<span class="stars">${starsHtml(stars)}</span>`}</span>`;
+      locked ? '<span class="lock">🔒 Сначала пройди уровень ' + i + '</span>' : L.mission ? (save.yardComplete ? '<span class="lock">Пройдено ✓</span>' : '') : `<span class="stars">${starsHtml(stars)}</span>`}</span>`;
     b.addEventListener('click', () => {
       if (locked) { toast(`Сначала пройди уровень ${i}`); return; }
       if (mapSel === i) { openIntro(i); return; }
@@ -450,6 +469,10 @@ document.addEventListener('click', (e) => {
   if (btn && actions[btn.dataset.action]) actions[btn.dataset.action]();
 });
 
+$('screen-chocolate').addEventListener('click', e => {
+  const choice = e.target.closest('[data-flavour]');
+  if (choice && mode === 'chocolate') game.buy(choice.dataset.flavour);
+});
 function pause() {
   if (mode !== 'play') return;
   mode = 'pause';

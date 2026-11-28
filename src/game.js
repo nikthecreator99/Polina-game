@@ -536,6 +536,7 @@ export class Game {
       if (!c.taken && c.x > cx - 40 && c.x < cx + W + 40) drawCoin(ctx, c.x, c.y + Math.sin(this.time * 3 + c.x) * 3, this.time + c.x * 0.01);
     }
 
+    this.drawYard?.(ctx);
     for (const e of this.enemies) drawEnemy(ctx, e, this.time);
 
     const p = this.player;

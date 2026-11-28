@@ -766,3 +766,17 @@ canvas#game {
 
 .menu-refresh { position: absolute; right: calc(12px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); font-size: 15px; padding: 7px 16px; opacity: .9; }
 @media (max-height: 500px) { .menu-refresh { font-size: 12px; padding: 4px 10px; } }
+
+#yard-verb { display:none }
+.yard-mode #btn-throw { width:clamp(78px,11vw,120px); border-radius:22px }
+.yard-mode #btn-throw i,.yard-mode .hud-coins i,.yard-mode #complete-stars,.yard-mode #complete-why { display:none }
+.yard-mode #yard-verb { display:inline; font: bold clamp(12px,2vw,17px) Georgia,serif; color:white }
+.choco-shelf {display:flex;justify-content:center;gap:10px;padding:15px 5px;border-bottom:9px solid #9e724c}
+.choco-shelf button {cursor:pointer;min-height:85px;padding:12px 8px;border:3px solid #cfad77;border-radius:5px;color:#fff5d8;font:bold 16px Georgia,serif;background:repeating-linear-gradient(90deg,#975a42 0 17px,#874d39 18px 20px);box-shadow:0 4px 6px #62442755}
+.choco-shelf button:nth-child(2){background-color:#617c51;background-image:none}
+.choco-shelf button:nth-child(3){background-color:#7a6585;background-image:none}
+
+.unwrapped {display:none}
+.yard-mode .unwrapped {display:block;position:relative;margin:12px auto;width:105px;height:48px;border-radius:4px;transform:rotate(-7deg);background:repeating-linear-gradient(90deg,transparent 0 18px,#573821 19px 21px),repeating-linear-gradient(0deg,#986046 0 17px,#633e29 18px 21px);box-shadow:inset 0 2px 2px #d99b70;clip-path:polygon(0 0,78% 0,80% 13%,87% 18%,94% 13%,100% 23%,100% 100%,0 100%)}
+.unwrapped:after {content:'';position:absolute;inset:0 50% 0 0;background:linear-gradient(100deg,#9c4831,#ca6947 76%,#eee1be 78%,#c4b79c);animation:peel .7s ease-out both;transform-origin:left}
+@keyframes peel {from{transform:scaleX(1.85)}to{transform:scaleX(1)}}
