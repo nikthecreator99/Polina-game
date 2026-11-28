@@ -526,7 +526,7 @@ export class Game {
     ctx.translate(-Math.round(cx), -Math.round(cy));
 
     drawTiles(ctx, this.level, cx, cy, W, H, this.time);
-    if (this.def.creek) drawCrossing(ctx, this.level, this.def.wheelCol, cx, W, this.time);
+    if (this.level.bridges.length || this.level.springs.length || this.def.creek) drawCrossing(ctx, this.level, this.def.wheelCol, cx, W, this.time);
 
     if (this.level.finish) drawStation(ctx, this.level.finish.x + TILE / 2, this.finishGround, this.time);
     for (const sg of this.signs) drawSign(ctx, sg.x, sg.ground, sg.text === this.hint && this.hintAlpha > 0);

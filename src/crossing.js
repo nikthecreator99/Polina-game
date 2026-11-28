@@ -164,7 +164,7 @@ export function drawCrossing(ctx, level, wheelCol, cx, viewW, t) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const wheelX = (wheelCol + 0.6) * TILE;
-  if (visible(wheelX - 60, wheelX + 60)) wheel(ctx, wheelX, ground + 14, t);
+  if (Number.isFinite(wheelCol) && visible(wheelX - 60, wheelX + 60)) wheel(ctx, wheelX, ground + 14, t);
   for (const s of level.streams) {
     if (visible(s.col * TILE, s.end * TILE)) stream(ctx, s.col * TILE, s.end * TILE, ground + STREAM_DEPTH, t, cx, viewW);
   }
