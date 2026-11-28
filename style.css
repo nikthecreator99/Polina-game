@@ -671,6 +671,7 @@ canvas#game {
 
 /* ---------- Выбор уровня: карта главы ---------- */
 #screen-levels { padding: 0; overflow: hidden; background: #6fa64a; }
+#screen-levels::before { content: ''; position: absolute; inset: -16px; background: var(--map-art) center / cover; filter: blur(12px) brightness(.75); }
 .map-scene { position: absolute; --s: 1; }
 .map-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
 .map-back { position: absolute; z-index: 3; top: calc(10px + var(--safe-t)); left: calc(12px + var(--safe-l)); padding: 8px 20px; font-size: 19px; }

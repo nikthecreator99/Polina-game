@@ -2,6 +2,7 @@
 //   #  земля            =  платформа         B  ящик (ломается броском)
 //   o  монетка          ~  лужа (минус жизнь) E  гусь (ходит туда-сюда)
 //   C  контрольная точка F  финиш             P  старт
+//   !  шаткий настил     ^  пружина
 // Пустые строки сверху дают место для прыжков.
 
 export const LEVELS = [
@@ -70,6 +71,35 @@ export const LEVELS = [
       '###############################   #####################   #####              ################################               ##################   ###############################   ##########   ######################'
     ],
   },
+  {
+    id: 'zeleny-3',
+    age: 'child',
+    chapter: 'Глава 1 · Зелёный',
+    title: 'Скрипучая переправа',
+    text: 'Переберись через ручей. Пружины подбрасывают высоко, а старые мостки долго не держат.',
+    theme: 'zeleny',
+    creek: true,
+    wheelCol: 144,
+    signs: [
+      { col: 6, text: 'Наступи на пружину — она подбросит сама' },
+      { col: 22, text: 'Доски с перевязью дрожат под ногами. Не стой!' },
+      { col: 66, text: 'По пружине — наверх. Перепрыгни её, чтобы остаться внизу' },
+    ],
+    map: [
+      '',
+      '',
+      '',
+      '                                                                                o',
+      '              oo                                                        oo        o o o                oo                            o                 o',
+      '                oooo                                         o            oo  o   =====  o o o                                           oo             o',
+      '                 ====                              o   o                  ======         !!!!! o o                                    o o                o o      o',
+      '                                  o               o      o o                                   ====       o o                          ====   oo         !!!          o o o',
+      '          o           o             B         o      o   ===   o                 B                       !!!!        B o                     !!!                o   o',
+      '  P  o o o              o       oo  B o E  C o  o   !!!       !!o C o        oo  B Eo   o B E   o o             o o  B  E o  C o                  o            o ####       o o F',
+      '############^^############!!!!!################!!!              ######^^#############~~#######~#####^^         ###################^^              ##^^        ##########   ###################',
+      '###############################################                 ######################################         #####################              ####        ##########   ###################',
+    ],
+  },
 ];
 
 // Карты глав для выбора уровня. Координаты в пикселях картинки карты:
@@ -84,6 +114,7 @@ export const MAPS = {
     stops: {
       'zeleny-1': [155, 392, 537, 585],
       'zeleny-2': [765, 255, 1197, 460],
+      'zeleny-3': [1240, 112, 1590, 310],
     },
   },
 };
@@ -95,6 +126,9 @@ export function parseLevel(def) {
   const h = rows.length;
   const w = Math.max(...rows.map((r) => r.length));
   const tiles = [];
+  const bridges = [];
+  const springs = [];
+  const streams = [];
   const coins = [];
   const enemies = [];
   let start = { x: 2, y: h - 3 };
@@ -108,6 +142,13 @@ export function parseLevel(def) {
       let t = ' ';
       switch (c) {
         case '#': case '=': case 'B': case '~': t = c; break;
+        case '!': case '^': {
+          const spans = c === '!' ? bridges : springs;
+          if (row[x - 1] === c) spans[spans.length - 1].width++;
+          else spans.push({ col: x, row: y, width: 1, triggeredAt: -Infinity });
+          t = c;
+          break;
+        }
         case 'o': coins.push({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2, taken: false }); break;
         case 'E': enemies.push({ x: x * TILE + 4, y: y * TILE + TILE - 36 }); break;
         case 'P': start = { x, y }; break;
@@ -119,5 +160,13 @@ export function parseLevel(def) {
     }
     tiles.push(out);
   }
-  return { w, h, tiles, coins, enemies, start, finish, checkpoints };
+  if (def.creek) {
+    for (let x = 0; x < w; x++) {
+      if (tiles[h - 1][x] !== ' ') continue;
+      const col = x;
+      while (x + 1 < w && tiles[h - 1][x + 1] === ' ') x++;
+      streams.push({ col, end: x + 1 });
+    }
+  }
+  return { w, h, tiles, coins, enemies, start, finish, checkpoints, bridges, springs, streams };
 }

@@ -1,6 +1,6 @@
 // Офлайн-кэш: после первого открытия игра работает без интернета.
 // При каждом обновлении игры увеличивай VERSION, чтобы iPad подхватил новые файлы.
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CACHE = `polina-${VERSION}`;
 const FILES = [
   './',
@@ -9,6 +9,7 @@ const FILES = [
   './manifest.webmanifest',
   './src/main.js',
   './src/game.js',
+  './src/crossing.js',
   './src/draw.js',
   './src/scenery.js',
   './src/assets.js',

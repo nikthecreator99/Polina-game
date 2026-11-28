@@ -3,6 +3,7 @@ import { CONFIG, AGES, OUTFITS } from './config.js';
 import { input } from './input.js';
 import { save } from './save.js';
 import { drawBackground, drawTiles, drawCoin, drawEnemy, drawHeroine, drawStation, drawCheckpoint, drawStone, drawSign, drawHint, drawVignette, drawShadow } from './draw.js';
+import { BRIDGE_DELAY, STREAM_DEPTH, drawCrossing } from './crossing.js';
 
 // Физика (пиксели и секунды). Подобрано под «мягкий» платформер.
 const G = 2300;
@@ -18,7 +19,7 @@ const STEP = 1 / 120;
 
 // '=' — тонкие доски: на них можно запрыгнуть снизу и встать сверху.
 const isSolid = (t) => t === '#' || t === 'B';
-const canStand = (t) => isSolid(t) || t === '=';
+const canStand = (t) => isSolid(t) || t === '=' || t === '!' || t === '^';
 
 const LAND_TIME = 0.2; // сколько длится приседание при приземлении
 
@@ -125,6 +126,7 @@ export class Game {
     p.y = pt.y - p.h;
     p.vx = 0;
     p.vy = 0;
+    p.springJump = false;
   }
 
   // ---------- цикл ----------
@@ -142,12 +144,54 @@ export class Game {
 
   update(dt) {
     this.time += dt;
+    this.updateBridges();
     this.updatePlayer(dt);
     this.updateShots(dt);
     this.updateEnemies(dt);
     this.updateFx(dt);
     this.updateCamera(dt);
     this.updateHint(dt);
+  }
+
+  updateBridges() {
+    for (const bridge of this.level.bridges) {
+      if (!Number.isFinite(bridge.triggeredAt)) continue;
+      const age = this.time - bridge.triggeredAt;
+      const row = this.level.tiles[bridge.row];
+      if (!bridge.gone && age >= BRIDGE_DELAY) {
+        row.fill(' ', bridge.col, bridge.col + bridge.width);
+        bridge.gone = true;
+      } else if (bridge.gone && age >= BRIDGE_DELAY + 2.4) {
+        const p = this.player;
+        const top = bridge.row * TILE;
+        if (p.y < top + 16 && p.y + p.h > top &&
+            p.x < (bridge.col + bridge.width) * TILE && p.x + p.w > bridge.col * TILE) continue;
+        row.fill('!', bridge.col, bridge.col + bridge.width);
+        bridge.gone = false;
+        bridge.triggeredAt = -Infinity;
+      }
+    }
+  }
+
+  stepOnPlanks() {
+    const p = this.player;
+    const row = Math.round((p.y + p.h) / TILE);
+    for (const bridge of this.level.bridges) {
+      if (bridge.row === row && bridge.triggeredAt === -Infinity &&
+          p.x < (bridge.col + bridge.width) * TILE && p.x + p.w > bridge.col * TILE) {
+        bridge.triggeredAt = this.time;
+      }
+    }
+    const col = Math.floor((p.x + p.w / 2) / TILE);
+    if (this.tile(col, row) !== '^') return;
+    const spring = this.level.springs.find((s) => s.row === row && col >= s.col && col < s.col + s.width);
+    spring.triggeredAt = this.time;
+    p.vy = -1120;
+    p.springJump = true;
+    p.onGround = false;
+    p.coyote = 0;
+    p.buffer = 0;
+    this.puff(p.x + p.w / 2, p.y + p.h, 6);
   }
 
   // Подсказка показывается, пока героиня рядом с табличкой (и ещё несколько клеток после неё).
@@ -190,13 +234,14 @@ export class Game {
 
     // Отпустила кнопку — прыжок ниже. Падение чуть быстрее подъёма.
     let g = G;
-    if (p.vy < 0 && !input.jump) g *= 2.6;
+    if (p.vy < 0 && !input.jump && !p.springJump) g *= 2.6;
     else if (p.vy > 0) g *= 1.15;
     p.vy = Math.min(p.vy + g * dt, MAX_FALL);
 
     const wasGround = p.onGround;
     const vyBefore = p.vy;
     const res = this.moveBody(p, dt);
+    if (p.vy >= 0) p.springJump = false;
     p.onGround = res.ground;
     if (p.onGround && !wasGround) {
       this.puff(p.x + p.w / 2, p.y + p.h, 3);
@@ -210,6 +255,7 @@ export class Game {
     p.invuln = Math.max(0, p.invuln - dt);
     p.throwCd -= dt;
     p.throwAnim = Math.max(0, p.throwAnim - dt);
+    if (p.onGround && (this.level.bridges.length || this.level.springs.length)) this.stepOnPlanks();
 
     // Монетки
     for (const c of this.level.coins) {
@@ -229,6 +275,14 @@ export class Game {
     }
 
     // Пропасть
+    const surface = (this.level.h - 2) * TILE + STREAM_DEPTH;
+    if (this.level.streams.length && p.y + p.h > surface + 8) {
+      const col = (p.x + p.w / 2) / TILE;
+      if (this.level.streams.some((s) => col >= s.col && col < s.end)) {
+        this.loseLife('Бултых!');
+        return;
+      }
+    }
     if (p.y > this.level.h * TILE + 120) { this.loseLife('Ой, упала!'); return; }
 
     // Контрольные точки
@@ -366,6 +420,7 @@ export class Game {
     this.lives--;
     this.hud();
     p.invuln = 1.5;
+    p.springJump = false;
     p.vx = dir * 380;
     p.vy = -520;
     this.shake = 0.25;
@@ -471,6 +526,7 @@ export class Game {
     ctx.translate(-Math.round(cx), -Math.round(cy));
 
     drawTiles(ctx, this.level, cx, cy, W, H, this.time);
+    if (this.def.creek) drawCrossing(ctx, this.level, this.def.wheelCol, cx, W, this.time);
 
     if (this.level.finish) drawStation(ctx, this.level.finish.x + TILE / 2, this.finishGround, this.time);
     for (const sg of this.signs) drawSign(ctx, sg.x, sg.ground, sg.text === this.hint && this.hintAlpha > 0);

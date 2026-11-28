@@ -19,6 +19,7 @@ let viewW = 960;
 let scale = 1;
 let game = null;
 let levelIndex = 0;
+let preview = false;
 let mode = 'menu'; // menu | intro | play | pause | complete | over
 let menuTime = 0;
 
@@ -57,6 +58,7 @@ function toast(text) {
 
 function goMenu() {
   game = null;
+  preview = false;
   mode = 'menu';
   $('menu-coins').textContent = save.coins;
   $('menu-girl').src = frontImg(save.outfit);
@@ -309,16 +311,19 @@ function startLevel() {
       $('hud-coins').textContent = coins;
     },
     onComplete: ({ coins, total, lives }) => {
-      save.coins += coins;
-      save.best[L.id] = Math.max(save.best[L.id] || 0, coins);
       const st = starsFor(coins, total, lives);
-      save.stars = save.stars || {};
-      save.stars[L.id] = Math.max(save.stars[L.id] || 0, st.n);
+      if (!preview) {
+        save.coins += coins;
+        save.best[L.id] = Math.max(save.best[L.id] || 0, coins);
+        save.stars = save.stars || {};
+        save.stars[L.id] = Math.max(save.stars[L.id] || 0, st.n);
+        save.unlocked = Math.max(save.unlocked, levelIndex + 2);
+        persist();
+      }
       showCompleteStars(st);
-      save.unlocked = Math.max(save.unlocked, levelIndex + 2);
-      persist();
       $('complete-title').textContent = L.title;
-      $('complete-text').textContent = `Собрано монеток: ${coins} из ${total}. Всего в копилке: ${save.coins}.`;
+      $('complete-text').textContent = `Собрано монеток: ${coins} из ${total}. ` +
+        (preview ? 'Пробный забег завершён.' : `Всего в копилке: ${save.coins}.`);
       setTimeout(() => { mode = 'complete'; show('complete'); }, 700);
     },
     onGameOver: () => {
@@ -367,6 +372,7 @@ function renderMap() {
   const chapter = LEVELS[mapSel].chapter;
   const M = MAPS[chapter];
   $('map-bg').src = M.img;
+  $('screen-levels').style.setProperty('--map-art', `url("${M.img}")`);
   $('map-title').textContent = chapter;
   const box = $('map-stops');
   box.innerHTML = '';
@@ -406,14 +412,16 @@ function layoutMap() {
   const M = MAPS[LEVELS[mapSel].chapter];
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const s = Math.max(vw / M.w, vh / M.h);
+  const boxes = [...Object.values(M.stops), M.play];
+  const xMin = Math.min(...boxes.map((r) => r[0]));
+  const xMax = Math.max(...boxes.map((r) => r[2]));
+  const s = Math.min(Math.max(vw / M.w, vh / M.h), vw / (xMax - xMin + 96));
   const W = M.w * s;
   const H = M.h * s;
-  const boxes = [...Object.values(M.stops), M.play];
-  const fx = (Math.min(...boxes.map((r) => r[0])) + Math.max(...boxes.map((r) => r[2]))) / 2;
+  const fx = (xMin + xMax) / 2;
   const fy = (Math.min(...boxes.map((r) => r[1])) + Math.max(...boxes.map((r) => r[3]))) / 2;
   const left = Math.min(0, Math.max(vw - W, vw / 2 - fx * s));
-  const top = Math.min(0, Math.max(vh - H, vh / 2 - fy * s));
+  const top = H < vh ? (vh - H) / 2 : Math.min(0, Math.max(vh - H, vh / 2 - fy * s));
   const sc = $('map-scene');
   Object.assign(sc.style, { width: `${W}px`, height: `${H}px`, left: `${left}px`, top: `${top}px` });
   sc.style.setProperty('--s', s);
@@ -431,6 +439,7 @@ const actions = {
   resume: () => { input.reset(); mode = 'play'; show(null); },
   restart: startLevel,
   'next-level': () => {
+    if (preview) { goMenu(); return; }
     if (levelIndex + 1 < LEVELS.length) openIntro(levelIndex + 1);
     else { goMenu(); toast('Следующие уровни уже в работе!'); }
   },
@@ -477,6 +486,13 @@ document.title = `${CONFIG.titleTop} ${CONFIG.titleName}`;
 initInput();
 resize();
 goMenu();
+const previewId = new URLSearchParams(location.search).get('preview');
+const previewIndex = LEVELS.findIndex((level) => level.id === previewId);
+if (previewIndex >= 0) {
+  preview = true;
+  openIntro(previewIndex);
+  $('intro-eyebrow').textContent += ' · Пробный забег';
+}
 requestAnimationFrame(frame);
 // Картинки грузятся несколько секунд; пока они не пришли, показываем заставку.
 // Если интернет пропал, через 12 секунд всё равно пускаем в игру (нарисуем запасным кодом).
