@@ -805,3 +805,19 @@ canvas#game {
 .yard-mode .unwrapped {width:min(220px,34vw);height:clamp(52px,13vh,110px);background:transparent url("img/yard/chocolate.webp") center/contain no-repeat;transform:rotate(-3deg);clip-path:none;box-shadow:none}
 .yard-mode .unwrapped:after {display:none}
 .choco-shelf button:before {content:'';display:block;height:clamp(32px,9vh,65px);margin-bottom:5px;background:url("img/yard/chocolate.webp") center/contain no-repeat}
+
+
+/* Лесная поляна и корзинка грибницы. */
+.forest-guide { display: none }
+.forest-mode #screen-intro { background: #455c32 url("img/forest/woods.webp") center/cover }
+.forest-mode #screen-intro .card { width: min(630px, 92vw); max-height: 95dvh; overflow-y: auto; border: 2px solid #b5935e; background: #fff5dd; padding: clamp(12px, 2.8vh, 24px) }
+.forest-mode #intro-title { color: #415536 }
+.forest-mode #intro-text { margin: 6px auto 12px; max-width: 48ch }
+.forest-mode .forest-guide { display: flex; gap: 10px; margin-bottom: 12px; text-align: left }
+.forest-guide div { flex: 1; display: flex; align-items: center; gap: 8px; border-top: 1px solid #d6c397; padding-top: 8px; font-size: clamp(13px, 2.6vh, 16px); line-height: 1.3 }
+.forest-guide img { width: clamp(32px, 5vw, 55px); height: 46px; object-fit: contain }
+.forest-mode .hud-coins .coin-icon { width: 32px; height: 32px; background: url("img/forest/basket.webp") center/contain no-repeat; border: none; box-shadow: none }
+.forest-mode #btn-throw, .forest-mode #complete-stars, .forest-mode #complete-why { display: none }
+.forest-mode .unwrapped { display: block; height: clamp(68px, 22vh, 170px); background: url("img/forest/supper.webp") center/contain no-repeat }
+.forest-mode .unwrapped::after { display: none }
+@media (max-width: 520px) { .forest-mode .forest-guide { flex-direction: column } }

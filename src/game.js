@@ -296,11 +296,13 @@ export class Game {
 
     // Финиш
     const F = this.level.finish;
-    if (F && p.x + p.w > F.x + TILE * 0.4) {
+    if (F && p.x + p.w > F.x + TILE * 0.4 && this.canFinish()) {
       this.state = 'done';
       this.events.onComplete?.({ coins: this.coins, total: this.totalCoins, lives: this.lives });
     }
   }
+
+  canFinish() { return true; }
 
   throwShot() {
     const p = this.player;
@@ -507,7 +509,7 @@ export class Game {
   }
 
   hud() {
-    this.events.onHud?.({ lives: this.lives, coins: this.coins });
+    this.events.onHud?.({ lives: this.lives, coins: this.coins, total: this.totalCoins });
   }
 
   // ---------- отрисовка ----------
@@ -520,7 +522,8 @@ export class Game {
       cy += (Math.random() - 0.5) * 10;
     }
     // dy: насколько камера поднята над «нижним» положением (для параллакса по вертикали).
-    drawBackground(ctx, this.def.theme, cx, cy - (this.level.h * TILE - H), W, H, this.time);
+    const art = this.art || {};
+    (art.background || drawBackground)(ctx, this.def.theme, cx, cy - (this.level.h * TILE - H), W, H, this.time);
 
     ctx.save();
     ctx.translate(-Math.round(cx), -Math.round(cy));
@@ -528,16 +531,19 @@ export class Game {
     drawTiles(ctx, this.level, cx, cy, W, H, this.time);
     if (this.level.bridges.length || this.level.springs.length || this.def.creek) drawCrossing(ctx, this.level, this.def.wheelCol, cx, W, this.time);
 
-    if (this.level.finish) drawStation(ctx, this.level.finish.x + TILE / 2, this.finishGround, this.time);
+    if (this.level.finish) (art.finish || drawStation)(ctx, this.level.finish.x + TILE / 2, this.finishGround, this.time, this.state);
     for (const sg of this.signs) drawSign(ctx, sg.x, sg.ground, sg.text === this.hint && this.hintAlpha > 0);
     for (const cp of this.level.checkpoints) drawCheckpoint(ctx, cp.x + TILE / 2, cp.ground, cp.active);
 
     for (const c of this.level.coins) {
-      if (!c.taken && c.x > cx - 40 && c.x < cx + W + 40) drawCoin(ctx, c.x, c.y + Math.sin(this.time * 3 + c.x) * 3, this.time + c.x * 0.01);
+      if (c.taken || c.x <= cx - 40 || c.x >= cx + W + 40) continue;
+      if (art.pickup) art.pickup(ctx, c.x, c.y, this.time + c.x * 0.01);
+      else drawCoin(ctx, c.x, c.y + Math.sin(this.time * 3 + c.x) * 3, this.time + c.x * 0.01);
     }
 
+    this.drawObstacles?.(ctx);
     this.drawYard?.(ctx);
-    for (const e of this.enemies) drawEnemy(ctx, e, this.time);
+    for (const e of this.enemies) (art.enemy || drawEnemy)(ctx, e, this.time);
 
     const p = this.player;
     const gy = this.groundBelow((p.x + p.w / 2) / TILE, (p.y + p.h - 2) / TILE);
@@ -579,3 +585,4 @@ export class Game {
     if (this.hint && this.hintAlpha > 0) drawHint(ctx, this.hint, W, this.hintAlpha);
   }
 }
+

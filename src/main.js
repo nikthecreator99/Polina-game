@@ -1,3 +1,4 @@
+import { Forest } from './forest.js';
 import { Yard } from './yard.js';
 import { Game } from './game.js';
 import { LEVELS, MAPS } from './levels.js';
@@ -58,7 +59,7 @@ function toast(text) {
 }
 
 function goMenu() {
-  document.body.classList.remove('yard-mode');
+  document.body.classList.remove('yard-mode', 'forest-mode');
   game = null;
   preview = false;
   mode = 'menu';
@@ -299,6 +300,7 @@ function openIntro(i) {
   const L = LEVELS[i];
   $('intro-eyebrow').textContent = L.chapter;
   $('intro-title').textContent = L.title;
+  document.body.classList.toggle('forest-mode', L.theme === 'forest');
   $('intro-text').textContent = L.text;
   $('intro-text').classList.toggle('hidden', !!L.mission);
   $('yard-guide').classList.toggle('hidden', !L.mission);
@@ -314,7 +316,8 @@ function startLevel() {
   $('complete-stars').classList.toggle('hidden', !!L.mission);
   $('complete-why').classList.toggle('hidden', !!L.mission);
   $('btn-throw').setAttribute('aria-label', L.mission ? 'Действие' : 'Бросить камень');
-  const Session = L.mission ? Yard : Game;
+  const forest = L.theme === 'forest';
+  const Session = forest ? Forest : L.mission ? Yard : Game;
   game = new Session(L, {
     yardHud: (slots, rubles, prompt) => {
       const values = [['hud-lives', 'Ведро ' + slots + '/3'], ['hud-coins', rubles + ' / 15 ₽'], ['yard-verb', prompt || 'Искать']];
@@ -328,11 +331,23 @@ function startLevel() {
       $('complete-text').textContent = 'Полина разворачивает обёртку и откусывает первый квадратик. Сегодня у неё ' + name + ' шоколадка.';
       show('complete'); mode = 'complete';
     },
-    onHud: ({ lives, coins }) => {
+    onHud: ({ lives, coins, total }) => {
       $('hud-lives').textContent = '♥'.repeat(Math.max(0, lives));
-      $('hud-coins').textContent = coins;
+      $('hud-coins').textContent = forest ? coins + ' / ' + total : coins;
     },
     onComplete: ({ coins, total, lives }) => {
+      if (forest) {
+        if (!preview) {
+          save.forestComplete = true;
+          save.unlocked = Math.max(save.unlocked, levelIndex + 2);
+          persist();
+        }
+        $('complete-title').textContent = 'Жарёха готова!';
+        $('complete-text').textContent = 'Все грибы в сковородке. Картошка подрумянилась, лисички шипят. Можно ужинать!';
+        mode = 'complete';
+        show('complete');
+        return;
+      }
       const st = starsFor(coins, total, lives);
       if (!preview) {
         save.coins += coins;
@@ -430,7 +445,7 @@ function renderMap() {
     b.classList.toggle('sel', i === mapSel);
     b.classList.toggle('locked', locked);
     b.innerHTML = `<span class="badge"><b>${i + 1}</b></span><span class="plate"><span class="name">${L.title}</span>${
-      locked ? '<span class="lock">🔒 Сначала пройди уровень ' + i + '</span>' : L.mission ? (save.yardComplete ? '<span class="lock">Пройдено ✓</span>' : '') : `<span class="stars">${starsHtml(stars)}</span>`}</span>`;
+      locked ? '<span class="lock">🔒 Сначала пройди уровень ' + i + '</span>' : (L.mission || L.theme === 'forest') ? ((L.mission ? save.yardComplete : save.forestComplete) ? '<span class="lock">Пройдено ✓</span>' : '') : `<span class="stars">${starsHtml(stars)}</span>`}</span>`;
     b.addEventListener('click', () => {
       if (locked) { toast(`Сначала пройди уровень ${i}`); return; }
       if (mapSel === i) { openIntro(i); return; }
@@ -552,3 +567,4 @@ window.__polina = { getGame: () => game, input };
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+

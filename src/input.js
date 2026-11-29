@@ -55,7 +55,7 @@ function zoneAt(x, y) {
   const tr = throwBtn.getBoundingClientRect();
   const jr = jumpBtn.getBoundingClientRect();
   const pr = padEl.getBoundingClientRect();
-  if (inRect(x, y, tr, 14)) return 'throw';
+  if (tr.width && inRect(x, y, tr, 14)) return 'throw';
   if (inRect(x, y, jr, 24)) return 'jump';
   // Вся нижняя левая область работает как крестовина, а не только сама кнопка:
   // так палец не «теряется», если чуть съехал.
@@ -132,3 +132,4 @@ export function initInput() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+

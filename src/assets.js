@@ -2,6 +2,15 @@
 // игра рисует запасные фигуры кодом.
 
 const LIST = {
+  woods: 'img/forest/woods.webp',
+  porcini: 'img/forest/porcini.webp',
+  chanterelle: 'img/forest/chanterelle.webp',
+  web: 'img/forest/web.webp',
+  bear: 'img/forest/bear.webp',
+  spider: 'img/forest/spider.webp',
+  camp: 'img/forest/camp.webp',
+  supper: 'img/forest/supper.webp',
+  basket: 'img/forest/basket.webp',
   yard_shovel: 'img/yard/shovel.webp',
   yard_bucket: 'img/yard/bucket.webp',
   yard_cable: 'img/yard/cable.webp',
@@ -75,3 +84,4 @@ export const RIG = {
   yolochka: { cut: 0.918, swing: 0.16, overlap: 0, shuffle: 0.16,
     arm: { shoulderX: 0.567, shoulderY: 0.264, pivotX: 0.084, pivotY: 0.5 } },
 };
+
