@@ -432,7 +432,6 @@ function renderMap() {
   const chapter = LEVELS[mapSel].chapter;
   const M = MAPS[chapter];
   $('map-scene').style.backgroundImage = 'url('+M.img+')';
-  $('screen-levels').style.setProperty('--map-art', `url("${M.img}")`);
   $('map-title').textContent = chapter;
   const box = $('map-stops');
   box.innerHTML = '';
@@ -460,15 +459,19 @@ function layoutMap() {
   const track=$('map-scene'), scroll=$('map-scroll');
   const stops=[...$('map-stops').children];
   const h=scroll.clientHeight, w=scroll.clientWidth;
-  const unit=Math.max(.53,Math.min(1.25,h/850));
-  const step=570*unit, card=418*unit;
-  const margin=Math.max(card*.56,w*.45);
-  track.style.width=(2*margin+(stops.length-1)*step)+'px';
-  track.style.setProperty('--s',unit);
-  stops.forEach((node,i)=>{
-    const x=margin+i*step;
-    Object.assign(node.style,{left:(x-card/2)+'px',width:card+'px',height:(210*unit)+'px',
-      top:([.48,.32,.24,.38][i%4]*h)+'px'});
+  const unit = Math.min(1.2, Math.max(.43, h / 925));
+  const card = 345 * unit;
+  const width = Math.max(w, h * 3, stops.length * card * 1.24);
+  track.style.width = width + 'px';
+  track.style.setProperty('--s', unit);
+  const road = [.56, .49, .56, .59, .49];
+  stops.forEach((node, i) => {
+    const fraction = (i + .5) / stops.length;
+    const height = 206 * unit;
+    Object.assign(node.style, {
+      left: (width * fraction - card / 2) + 'px', width: card + 'px',
+      top: (h * (road[i] ?? .55) - height) + 'px', height: height + 'px'
+    });
   });
   const chosen=track.querySelector('.sel');
   if(chosen) scroll.scrollLeft=chosen.offsetLeft+chosen.offsetWidth/2-w/2;

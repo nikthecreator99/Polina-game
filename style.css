@@ -285,7 +285,7 @@ canvas#game {
   text-align: center;
   background:
     linear-gradient(rgba(255, 248, 225, .25), rgba(30, 60, 20, .35)),
-    url('img/ui/chapter-1.jpg') center / cover no-repeat, #6fa84a;
+    url('img/forest/woods.webp') center / cover no-repeat, #466539;
   z-index: 100;
 }
 .rotate-card {
@@ -671,7 +671,6 @@ canvas#game {
 
 /* ---------- Выбор уровня: карта главы ---------- */
 #screen-levels { padding: 0; overflow: hidden; background: #6fa64a; }
-#screen-levels::before { content: ''; position: absolute; inset: -16px; background: var(--map-art) center / cover; filter: blur(12px) brightness(.75); }
 .map-scene { position: absolute; --s: 1; }
 .map-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
 .map-back { position: absolute; z-index: 3; top: calc(10px + var(--safe-t)); left: calc(12px + var(--safe-l)); padding: 8px 20px; font-size: 19px; }
@@ -784,7 +783,7 @@ canvas#game {
 /* Панорама главы: панель и кнопка запуска остаются под рукой. */
 #map-scroll {position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none}
 #map-scroll::-webkit-scrollbar {display:none}
-#map-scene {position:relative;height:100%;background-size:auto 100%;background-repeat:repeat-x;background-position:left center;touch-action:pan-x}
+#map-scene {position:relative;height:100%;background-size:100% 100%;background-repeat:no-repeat;background-position:left center;touch-action:pan-x}
 #map-bg {display:none}
 #map-stops,.map-stop {touch-action:pan-x}
 #map-play {z-index:3;bottom:4%;left:50%;transform:translateX(-50%);width:clamp(142px,24vw,245px);height:clamp(42px,10vh,70px);font:700 clamp(21px,4vh,34px) Georgia,serif}

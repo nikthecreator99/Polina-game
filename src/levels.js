@@ -138,7 +138,7 @@ export const LEVELS = [
 // по центру — середина между станциями.
 export const MAPS = {
   'Глава 1 · Зелёный': {
-    img: 'img/ui/levels-zeleny.jpg',
+    img: 'img/ui/zeleny-trail.webp',
     w: 1850,
     h: 850,
     play: [800, 615, 1145, 712],
