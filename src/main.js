@@ -464,7 +464,7 @@ function layoutMap() {
   const width = Math.max(w, h * 3, stops.length * card * 1.24);
   track.style.width = width + 'px';
   track.style.setProperty('--s', unit);
-  const road = [.56, .49, .56, .59, .49];
+  const road = [.73, .64, .49, .61, .47];
   stops.forEach((node, i) => {
     const fraction = (i + .5) / stops.length;
     const height = 206 * unit;
