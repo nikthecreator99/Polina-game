@@ -313,7 +313,7 @@ function openIntro(i) {
 function startLevel() {
   const L = LEVELS[levelIndex];
   document.body.classList.toggle('yard-mode', !!L.mission);
-  $('complete-stars').classList.toggle('hidden', !!L.mission);
+  $('complete-stars').classList.remove('hidden');
   $('complete-why').classList.toggle('hidden', !!L.mission);
   $('btn-throw').setAttribute('aria-label', L.mission ? 'Действие' : 'Бросить камень');
   const forest = L.theme === 'forest';
@@ -326,6 +326,7 @@ function startLevel() {
     message: toast,
     choose: () => { mode = 'chocolate'; input.reset(); show('chocolate'); },
     treat: (name) => {
+      awardMissionStars(L.id);
       if (!preview) { save.yardComplete = true; save.unlocked = Math.max(save.unlocked, levelIndex + 2); persist(); }
       $('complete-title').textContent = 'Шоколадка твоя!';
       $('complete-text').textContent = 'Полина разворачивает обёртку и откусывает первый квадратик. Сегодня у неё ' + name + ' шоколадка.';
@@ -337,6 +338,7 @@ function startLevel() {
     },
     onComplete: ({ coins, total, lives }) => {
       if (forest) {
+        awardMissionStars(L.id);
         if (!preview) {
           save.forestComplete = true;
           save.unlocked = Math.max(save.unlocked, levelIndex + 2);
@@ -407,6 +409,14 @@ function starsFor(coins, total, lives) {
   return { n: 1 + (coinsOk ? 1 : 0) + (livesOk ? 1 : 0), coinsOk, livesOk };
 }
 const starsHtml = (n) => [1, 2, 3].map((k) => `<i class="star${k <= n ? ' on' : ''}" style="--k:${k}"></i>`).join('');
+function awardMissionStars(id) {
+  if (!preview) {
+    save.stars ||= {};
+    save.stars[id] = 3;
+  }
+  showCompleteStars({n: 3, coinsOk: true, livesOk: true});
+}
+
 function showCompleteStars(st) {
   const box = $('complete-stars');
   box.innerHTML = starsHtml(st.n);
@@ -438,13 +448,15 @@ function renderMap() {
   LEVELS.forEach((L, i) => {
     if (L.chapter !== chapter) return;
     const locked = i + 1 > save.unlocked;
-    const stars = (save.stars || {})[L.id] || 0;
+    const completedMission = (L.mission && save.yardComplete) || (L.theme === 'forest' && save.forestComplete);
+    const stars = completedMission ? 3 : (save.stars || {})[L.id] || 0;
     const b = document.createElement('button');
     b.className = 'map-stop';
+    b.dataset.level = L.id;
     b.classList.toggle('sel', i === mapSel);
     b.classList.toggle('locked', locked);
     b.innerHTML = `<span class="badge"><b>${i + 1}</b></span><span class="plate"><span class="name">${L.title}</span>${
-      locked ? '<span class="lock">🔒 Сначала пройди уровень ' + i + '</span>' : (L.mission || L.theme === 'forest') ? ((L.mission ? save.yardComplete : save.forestComplete) ? '<span class="lock">Пройдено ✓</span>' : '') : `<span class="stars">${starsHtml(stars)}</span>`}</span>`;
+      locked ? '<span class="lock">🔒 Сначала пройди уровень ' + i + '</span>' : `<span class="stars">${starsHtml(stars)}</span>`}</span>`;
     b.addEventListener('click', () => {
       if (locked) { toast(`Сначала пройди уровень ${i}`); return; }
       if (mapSel === i) { openIntro(i); return; }

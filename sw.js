@@ -1,6 +1,6 @@
 // Офлайн-кэш: после первого открытия игра работает без интернета.
 // При каждом обновлении игры увеличивай VERSION, чтобы iPad подхватил новые файлы.
-const VERSION = 'v24';
+const VERSION = 'v25';
 const CACHE = `polina-${VERSION}`;
 const FILES = [
   './',
@@ -20,6 +20,8 @@ const FILES = [
   './img/yard/spoon.webp',
   './img/yard/tap.webp',
 
+  './img/ui/board.webp',
+  './img/ui/glade.webp',
   './style.css',
   './manifest.webmanifest',
   './src/main.js',
@@ -79,9 +81,9 @@ const FILES = [
   './src/levels.js',
   './src/config.js',
   './src/save.js',
-  './icons/icon-180.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
+  './icons/polina-180.png',
+  './icons/polina-192.png',
+  './icons/polina-512.png',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
