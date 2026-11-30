@@ -2,6 +2,11 @@
 // игра рисует запасные фигуры кодом.
 
 const LIST = {
+  river: 'img/adventure/river.webp',
+  glint: 'img/adventure/glint.webp',
+  pebble: 'img/adventure/pebble.webp',
+  pike: 'img/adventure/pike.webp',
+
   cellar: 'img/adventure/cellar.webp',
   heart: 'img/adventure/heart.webp',
   shield: 'img/adventure/shield.webp',

@@ -54,6 +54,7 @@ export class Game {
     this.shields = 0;
     this.shieldUntil = 0;
     this.openedBoxes = 0;
+    this.stones = 10;
     let boxes = 0;
     for (const row of this.level.tiles) for (const t of row) if (t === 'B') boxes++;
     this.totalCoins = this.level.coins.length + boxes;
@@ -165,14 +166,6 @@ export class Game {
       if (!bridge.gone && age >= BRIDGE_DELAY) {
         row.fill(' ', bridge.col, bridge.col + bridge.width);
         bridge.gone = true;
-      } else if (bridge.gone && this.def.id !== 'zeleny-1' && age >= BRIDGE_DELAY + 2.4) {
-        const p = this.player;
-        const top = bridge.row * TILE;
-        if (p.y < top + 16 && p.y + p.h > top &&
-            p.x < (bridge.col + bridge.width) * TILE && p.x + p.w > bridge.col * TILE) continue;
-        row.fill('!', bridge.col, bridge.col + bridge.width);
-        bridge.gone = false;
-        bridge.triggeredAt = -Infinity;
       }
     }
   }
@@ -275,7 +268,7 @@ export class Game {
     // Лужи
     const feetRow = Math.floor((p.y + p.h - 4) / TILE);
     for (let tx = Math.floor((p.x + 6) / TILE); tx <= Math.floor((p.x + p.w - 6) / TILE); tx++) {
-      if (this.tile(tx, feetRow) === '~') { this.loseLife('Промочила ноги!'); return; }
+      if (this.tile(tx, feetRow) === '~') { if(this.events.cave)this.events.cave(tx,true);else this.loseLife('Промочила ноги!'); return; }
     }
 
     // Пропасть
@@ -283,7 +276,8 @@ export class Game {
     if (this.events.cave && p.y+p.h > 10*TILE+18 && p.vy>0) {
       const col=Math.floor((p.x+p.w/2)/TILE);
       if(this.tile(col,10)===' ' && this.tile(col,11)===' '){
-        this.events.cave(col);return;
+        const wet=this.level.streams.some(s=>col>=s.col && col<s.end);
+        this.events.cave(col,wet);return;
       }
     }
     const surface = (this.level.h - 2) * TILE + STREAM_DEPTH;
@@ -317,7 +311,8 @@ export class Game {
 
   throwShot() {
     const p = this.player;
-    if (this.state !== 'play' || p.throwCd > 0 || this.shots.length >= 3) return;
+    if (this.state !== 'play' || p.throwCd > 0 || this.shots.length >= 3 || this.stones <= 0) return;
+    this.stones--;
     p.throwCd = 0.3;
     p.throwAnim = 0.22;
     this.shots.push({
@@ -373,10 +368,18 @@ export class Game {
     this.coins++;
     this.sparkle(cx, cy);
     this.openedBoxes++;
-    const reward=this.openedBoxes%2===1?'heart':'shield';
-    if(reward==='heart')this.lives++;else this.shields++;
-    this.findFx={x:cx,y:cy,reward,at:this.time};
-    this.popup(cx,cy-28,reward==='heart'?'+1 жизнь':'+1 сфера');
+    // Пополнение после второго разбитого ящика, затем раз в пять ящиков.
+    let reward;
+    const slot=this.openedBoxes%5;
+    if(slot===2)reward='pebble';
+    if(slot===4)reward=Math.random()<.5?'heart':'shield';
+    if(reward){
+      if(reward==='pebble')this.stones+=3;
+      if(reward==='heart')this.lives++;
+      if(reward==='shield')this.shields++;
+      this.findFx={x:cx,y:cy,reward,at:this.time};
+      this.popup(cx,cy-28,{pebble:'+3 камня',heart:'+1 жизнь',shield:'+1 сфера'}[reward]);
+    }
     this.hud();
     // Ящики сверху падают на освободившееся место.
     for (let y = ty; y > 0 && this.level.tiles[y - 1][tx] === 'B'; y--) {
@@ -554,7 +557,7 @@ export class Game {
     ctx.save();
     ctx.translate(-Math.round(cx), -Math.round(cy));
 
-    drawTiles(ctx, this.level, cx, cy, W, H, this.time);
+    (art.terrain || drawTiles)(ctx, this.level, cx, cy, W, H, this.time);
     if (this.level.bridges.length || this.level.springs.length || this.def.creek) drawCrossing(ctx, this.level, this.def.wheelCol, cx, W, this.time);
 
     if (this.level.finish) (art.finish || drawStation)(ctx, this.level.finish.x + TILE / 2, this.finishGround, this.time, this.state);

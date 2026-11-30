@@ -800,3 +800,11 @@ canvas#game {
 #match-grid .matched img {opacity:.25;transform:scale(.7);transition:.22s}
 .match-card {max-width:38vw;max-height:90dvh;overflow:auto}
 #screen-match [hidden] {display:none}
+#match-grid {touch-action:none;user-select:none;-webkit-user-select:none}
+#match-grid img {-webkit-user-drag:none}
+.splash-leaves i {width:25px;height:31px;background:transparent url("img/adventure/birch.webp") center/contain no-repeat;border:0;border-radius:0}
+.stone-icon {background:transparent url("img/adventure/pebble.webp") center/contain no-repeat;border-radius:0;box-shadow:none}
+#btn-throw {position:relative}
+#ammo {position:absolute;right:7%;bottom:0;color:white;font:bold clamp(13px,2.5vh,20px) sans-serif;text-shadow:0 1px 3px black}
+.yard-mode #ammo {display:none}
+#btn-shield {position:absolute;right:0;bottom:calc(100% + 6px);margin:0;width:clamp(42px,9vh,66px);height:clamp(42px,9vh,66px)}

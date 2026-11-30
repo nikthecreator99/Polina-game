@@ -35,7 +35,7 @@
     </div>
     <div id="actions">
       <button id="btn-shield" class="act-btn" type="button" aria-label="Включить сферу (C)"><b>0</b></button>
-      <button id="btn-throw" class="act-btn" aria-label="Бросить камень"><i class="stone-icon"></i><span id="yard-verb"></span></button>
+      <button id="btn-throw" class="act-btn" aria-label="Бросить камень"><i class="stone-icon"></i><small id="ammo">10</small><span id="yard-verb"></span></button>
       <button id="btn-jump" class="act-btn big" aria-label="Прыжок">⤒</button>
     </div>
   </div>
@@ -137,7 +137,7 @@
 
   <section id="screen-match" class="screen hidden">
     <div id="match-grid" aria-label="Поле три в ряд"></div><div class="card match-card">
-      <h2>Три в ряд</h2><p>Нажми на две соседние фишки, чтобы поменять их местами. Собери 24 фишки за 6 ходов.</p>
+      <h2>Три в ряд</h2><p>Сдвигай фишки свайпом на соседнюю клетку. Собери 32 фишки за 6 ходов.</p>
       <b id="match-note" aria-live="polite"></b>
       <div id="match-rewards" hidden><button class="btn primary" data-prize="shield">Взять сферу</button><button class="btn secondary" data-prize="life">Взять жизнь</button></div>
       <button id="match-leave" class="btn primary" hidden>Продолжить</button>

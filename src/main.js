@@ -1,4 +1,5 @@
 import { startMatch } from './match.js';
+import { River, river } from './river.js';
 import { Cellar, cellar } from './cellar.js';
 import { Forest } from './forest.js';
 import { Yard } from './yard.js';
@@ -312,17 +313,19 @@ function openIntro(i) {
   show('intro');
 }
 
-function enterCellar(col){
+function enterCellar(col,wet=false){
   const surface=game;
   let exit=col+1;
   while(exit<surface.level.w-1 && surface.tile(exit,10)!=='#')exit++;
   surface.state='underground';
-  const previousRoom=surface.cellarProgress;
-  const room=new Cellar(cellar,{
+  const previousRoom=!wet && surface.cellarProgress;
+  const Room=wet?River:Cellar;
+  const room=new Room(wet?river:cellar,{
     onHud: ({lives})=>{ $('hud-lives').textContent='♥'.repeat(lives); },
     onGameOver:surface.events.onGameOver,
     onComplete:()=>{
-      surface.cellarProgress={tiles:room.level.tiles,openedBoxes:room.openedBoxes};
+      surface.stones=room.stones;
+      if(!wet)surface.cellarProgress={tiles:room.level.tiles,openedBoxes:room.openedBoxes};
       surface.lives=room.lives;surface.shields=room.shields;
       surface.shieldUntil=surface.time+Math.max(0,room.shieldUntil-room.time);
       surface.placePlayer({x:(exit+.5)*48,y:surface.groundBelow(exit,9)});
@@ -333,11 +336,13 @@ function enterCellar(col){
     },
   });
   if(previousRoom){room.level.tiles=previousRoom.tiles;room.openedBoxes=previousRoom.openedBoxes}
+  room.stones=surface.stones;
   room.lives=surface.lives;room.shields=surface.shields;
   room.shieldUntil=Math.max(0,surface.shieldUntil-surface.time);room.player.invuln=room.shieldUntil;
   game=room;room.setView(viewW,VIEW_H);room.snapCamera();room.hud();
   document.body.classList.remove('forest-mode');
-  $('hud-title').textContent='Подземный ход';toast('Обойди летучих мышей и поднимись по уступам вправо');
+  $('hud-title').textContent=wet?'Под водой':'Подземный ход';
+  toast(wet?'Прыгни на щуку сверху — она подвезёт вправо':'Мышь можно сбить камнем или прыжком сверху');
 }
 function startLevel() {
   const L = LEVELS[levelIndex];
@@ -597,6 +602,8 @@ function frame(now) {
   ctx.imageSmoothingEnabled = true;
   if (game) {
     game.draw(ctx);
+    const ammo=String(game.stones);
+    if($('ammo').textContent!==ammo)$('ammo').textContent=ammo;
     const shieldButton=$('btn-shield');
     shieldButton.disabled=!game.shields || game.shieldUntil>game.time;
     const count=String(game.shields);

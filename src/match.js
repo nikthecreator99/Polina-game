@@ -44,30 +44,53 @@ export function freshBoard(){
 export function startMatch(done){
   const grid=document.querySelector('#match-grid'), note=document.querySelector('#match-note');
   const rewards=document.querySelector('#match-rewards'), leave=document.querySelector('#match-leave');
-  let board=freshBoard(), selected=-1, moves=6, score=0, busy=false;
+  let board=freshBoard(), moves=6, score=0, busy=false;
   rewards.hidden=true;leave.hidden=true;
-  const finish=prize=>{grid.onclick=null;rewards.onclick=null;leave.onclick=null;done(prize)};
+  const finish=prize=>{grid.onpointerdown=grid.onpointermove=grid.onpointerup=grid.onpointercancel=null;rewards.onclick=null;leave.onclick=null;done(prize)};
   leave.onclick=()=>finish(null);
   rewards.onclick=e=>{const b=e.target.closest('[data-prize]');if(b)finish(b.dataset.prize)};
   function render(){
     grid.replaceChildren(...board.map((v,i)=>{
       const b=document.createElement('button'), img=new Image();
-      b.type='button';b.dataset.i=i;b.setAttribute('aria-pressed',String(i===selected));
+      b.type='button';b.dataset.i=i;
       img.src='img/'+pieces[v][1];img.alt=pieces[v][0];b.append(img);return b;
     }));
-    note.textContent='Собрано '+score+' / 24 · Ходов '+moves;
+    note.textContent='Собрано '+score+' / 32 · Ходов '+moves;
   }
-  grid.onclick=async e=>{
-    const b=e.target.closest('button');if(!b || busy)return;
-    const i=Number(b.dataset.i);
-    if(selected<0 || !adjacent(i,selected)){selected=selected===i?-1:i;render();return}
-    const from=selected;selected=-1;swap(board,from,i);
+  let drag=null;
+  grid.onpointerdown=e=>{
+    const b=e.target.closest('button');
+    if(!b || busy || drag || e.button!==0)return;
+    drag={id:e.pointerId,from:Number(b.dataset.i),x:e.clientX,y:e.clientY};
+    grid.setPointerCapture(e.pointerId);
+  };
+  grid.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    const limit=grid.clientWidth/N*.65;
+    const offset=Math.max(-limit,Math.min(limit,Math.abs(dx)>Math.abs(dy)?dx:dy));
+    grid.children[drag.from].firstChild.style.transform=Math.abs(dx)>Math.abs(dy)
+      ? 'translateX('+offset+'px)' : 'translateY('+offset+'px)';
+  };
+  grid.onpointercancel=e=>{
+    if(drag?.id!==e.pointerId)return;
+    grid.children[drag.from].firstChild.style.transform='';drag=null;
+  };
+  grid.onpointerup=e=>{
+    if(!drag || e.pointerId!==drag.id)return;
+    const {from,x,y}=drag;drag=null;grid.children[from].firstChild.style.transform='';
+    const dx=e.clientX-x,dy=e.clientY-y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<Math.max(8,grid.clientWidth/32))return;
+    const i=from+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):Math.sign(dy)*N);
+    if(i<0 || i>=board.length || !adjacent(i,from))return;
+    swap(board,from,i);
     let hit=matches(board);
     if(!hit.size){swap(board,from,i);render();note.textContent+=' · Нужен ряд из трёх';return}
     busy=true;moves--;
+    const changed=new Set();
     while(hit.size){
-      render();for(const k of hit)grid.children[k].classList.add('matched');
-      await new Promise(r=>setTimeout(r,260));score+=hit.size;
+      for(const k of hit){for(let j=k;j>=0;j-=N)changed.add(j)}
+      score+=hit.size;
       for(let x=0;x<N;x++){
         const kept=board.filter((_,k)=>k%N===x && !hit.has(k));
         while(kept.length<N)kept.unshift(random());
@@ -77,7 +100,10 @@ export function startMatch(done){
     }
     if(!playable(board))board=freshBoard();
     render();
-    if(score>=24){note.textContent='Получилось! Выбери награду';rewards.hidden=false}
+    for(const k of changed)grid.children[k].firstChild.animate?.(
+      [{transform:'translateY(-32%)',opacity:.6},{transform:'translateY(0)',opacity:1}],
+      {duration:120,easing:'ease-out'});
+    if(score>=32){note.textContent='Получилось! Выбери награду';rewards.hidden=false}
     else if(!moves){note.textContent='Ходы закончились. В этот раз без бонуса.';leave.hidden=false}
     else busy=false;
   };
