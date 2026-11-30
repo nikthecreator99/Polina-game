@@ -34,13 +34,14 @@
       <div class="pad-arrow right">▶</div>
     </div>
     <div id="actions">
+      <button id="btn-shield" class="act-btn" type="button" aria-label="Включить сферу (C)"><b>0</b></button>
       <button id="btn-throw" class="act-btn" aria-label="Бросить камень"><i class="stone-icon"></i><span id="yard-verb"></span></button>
       <button id="btn-jump" class="act-btn big" aria-label="Прыжок">⤒</button>
     </div>
   </div>
 
   <section id="screen-chocolate" class="screen dim hidden">
-    <div class="card"><p class="eyebrow">Магазин в Зелёном · 15 ₽</p><h2>Какую шоколадку берём?</h2>
+    <div class="card"><p class="eyebrow">Магазин в Зелёном · 23 ₽</p><h2>Какую шоколадку берём?</h2>
       <div class="choco-shelf"><button data-flavour="молочная">Молочная</button><button data-flavour="ореховая">С орехами</button><button data-flavour="сливочная">Сливочная</button></div>
     </div>
   </section>
@@ -110,7 +111,7 @@
     <div class="card">
       <p class="eyebrow" id="intro-eyebrow"></p>
       <h2 id="intro-title"></h2>
-      <div id="yard-guide" class="hidden"><article><img src="img/yard/shovel.webp" alt=""><div><b>Ищи блеск</b><p>Пройдись по двору и загляни под мостки. Бери лопату: нажми «Копать», а для меди — дважды.</p></div></article><article><img src="img/yard/bucket.webp" alt=""><div><b>Тяни и складывай</b><p>Зажми «Тянуть». Если появилась шкала, отпусти кнопку, когда бегунок окажется в зелёной зоне. Катушке нужны два точных рывка. Перепрыгивай гусей: они выбивают находки из ведра.</p></div></article><article><img src="img/yard/scale.webp" alt=""><div><b>Сдай на вес</b><p>Иди вправо к зелёной приёмке. Нажми «Сдать». За медь заплатят больше.</p></div></article><article><img src="img/yard/shop.webp" alt=""><div><b>Выбери шоколадку</b><p>Собери 15 ₽ и зайди в жёлтый магазин правее приёмки. Не хватило? Вернись во двор.</p></div></article><small>На клавиатуре действие — X, прыжок — пробел.</small></div><p id="intro-text"></p>
+      <div id="yard-guide" class="hidden"><article><img src="img/yard/shovel.webp" alt=""><div><b>Ищи блеск</b><p>Пройдись по двору и загляни под мостки. Бери лопату: нажми «Копать», а для меди — дважды.</p></div></article><article><img src="img/yard/bucket.webp" alt=""><div><b>Тяни и складывай</b><p>Зажми «Тянуть». Если появилась шкала, отпусти кнопку, когда бегунок окажется в зелёной зоне. Катушке нужны два точных рывка. Перепрыгивай гусей: они выбивают находки из ведра.</p></div></article><article><img src="img/yard/scale.webp" alt=""><div><b>Сдай на вес</b><p>Иди вправо к зелёной приёмке. Нажми «Сдать». За медь и дешёвую железку в одном ведре дадут ещё 4 ₽.</p></div></article><article><img src="img/yard/shop.webp" alt=""><div><b>Выбери шоколадку</b><p>Собери 23 ₽ и зайди в жёлтый магазин правее приёмки. Не хватило? Вернись во двор.</p></div></article><small>На клавиатуре действие — X, прыжок — пробел.</small></div><p id="intro-text"></p>
       <div class="forest-guide">
         <div><img src="img/forest/bear.webp" alt=""><span>Медвежата ходят по тропе. Перепрыгивай их или проходи по мосткам.</span></div>
         <div><img src="img/forest/web.webp" alt=""><span>Перепрыгивай паутинку. Запуталась? Трижды нажми прыжок, пока паучок спускается.</span></div>
@@ -134,6 +135,14 @@
     </div>
   </section>
 
+  <section id="screen-match" class="screen hidden">
+    <div id="match-grid" aria-label="Поле три в ряд"></div><div class="card match-card">
+      <h2>Три в ряд</h2><p>Нажми на две соседние фишки, чтобы поменять их местами. Собери 24 фишки за 6 ходов.</p>
+      <b id="match-note" aria-live="polite"></b>
+      <div id="match-rewards" hidden><button class="btn primary" data-prize="shield">Взять сферу</button><button class="btn secondary" data-prize="life">Взять жизнь</button></div>
+      <button id="match-leave" class="btn primary" hidden>Продолжить</button>
+    </div>
+  </section>
   <section id="screen-complete" class="screen dim hidden">
     <div class="card">
       <p class="eyebrow">Уровень пройден</p>
@@ -141,7 +150,7 @@
       <div id="complete-stars" class="stars big"></div>
       <p id="complete-why" class="stars-why"></p>
       <div class="unwrapped" aria-hidden="true"></div><p id="complete-text"></p>
-      <button class="btn primary" data-action="next-level">Дальше</button>
+      <button class="btn primary" data-action="bonus">Сыграть в три в ряд</button>
       <button class="btn link" data-action="menu">Главное меню</button>
     </div>
   </section>
@@ -190,4 +199,3 @@
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
-

@@ -1,3 +1,5 @@
+import { startMatch } from './match.js';
+import { Cellar, cellar } from './cellar.js';
 import { Forest } from './forest.js';
 import { Yard } from './yard.js';
 import { Game } from './game.js';
@@ -42,7 +44,7 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 // ---------- экраны ----------
-const SCREENS = ['menu', 'levels', 'wardrobe', 'shop', 'intro', 'pause', 'complete', 'gameover', 'chocolate'];
+const SCREENS = ['menu', 'levels', 'wardrobe', 'shop', 'intro', 'pause', 'complete', 'gameover', 'chocolate', 'match'];
 function show(name) {
   for (const s of SCREENS) $(`screen-${s}`).classList.toggle('hidden', s !== name);
   const playing = name === null || name === 'pause';
@@ -310,6 +312,33 @@ function openIntro(i) {
   show('intro');
 }
 
+function enterCellar(col){
+  const surface=game;
+  let exit=col+1;
+  while(exit<surface.level.w-1 && surface.tile(exit,10)!=='#')exit++;
+  surface.state='underground';
+  const previousRoom=surface.cellarProgress;
+  const room=new Cellar(cellar,{
+    onHud: ({lives})=>{ $('hud-lives').textContent='♥'.repeat(lives); },
+    onGameOver:surface.events.onGameOver,
+    onComplete:()=>{
+      surface.cellarProgress={tiles:room.level.tiles,openedBoxes:room.openedBoxes};
+      surface.lives=room.lives;surface.shields=room.shields;
+      surface.shieldUntil=surface.time+Math.max(0,room.shieldUntil-room.time);
+      surface.placePlayer({x:(exit+.5)*48,y:surface.groundBelow(exit,9)});
+      surface.player.invuln=Math.max(1,surface.shieldUntil-surface.time);
+      surface.state='play';game=surface;surface.setView(viewW,VIEW_H);surface.snapCamera();surface.hud();
+      document.body.classList.toggle('forest-mode',surface.def.theme==='forest');
+      $('hud-title').textContent=surface.def.title;input.reset();
+    },
+  });
+  if(previousRoom){room.level.tiles=previousRoom.tiles;room.openedBoxes=previousRoom.openedBoxes}
+  room.lives=surface.lives;room.shields=surface.shields;
+  room.shieldUntil=Math.max(0,surface.shieldUntil-surface.time);room.player.invuln=room.shieldUntil;
+  game=room;room.setView(viewW,VIEW_H);room.snapCamera();room.hud();
+  document.body.classList.remove('forest-mode');
+  $('hud-title').textContent='Подземный ход';toast('Обойди летучих мышей и поднимись по уступам вправо');
+}
 function startLevel() {
   const L = LEVELS[levelIndex];
   document.body.classList.toggle('yard-mode', !!L.mission);
@@ -319,8 +348,9 @@ function startLevel() {
   const forest = L.theme === 'forest';
   const Session = forest ? Forest : L.mission ? Yard : Game;
   game = new Session(L, {
-    yardHud: (slots, rubles, prompt) => {
-      const values = [['hud-lives', 'Ведро ' + slots + '/3'], ['hud-coins', rubles + ' / 15 ₽'], ['yard-verb', prompt || 'Искать']];
+    cave: L.mission ? null : enterCellar,
+    yardHud: (slots, rubles, prompt, lives) => {
+      const values = [['hud-lives', '♥' + lives + ' · Ведро ' + slots + '/3'], ['hud-coins', rubles + ' / 23 ₽'], ['yard-verb', prompt || 'Искать']];
       for (const [id, value] of values) if ($(id).textContent !== value) $(id).textContent = value;
     },
     message: toast,
@@ -369,6 +399,10 @@ function startLevel() {
       setTimeout(() => { mode = 'over'; show('gameover'); }, 600);
     },
   });
+  if(!preview && save.nextPrize && (save.nextPrize.level===L.id || save.nextPrize.level==='any')){
+    if(save.nextPrize.kind==='life')game.lives++;else game.shields++;
+    delete save.nextPrize;persist();game.hud();
+  }
   game.setView(viewW, VIEW_H);
   game.snapCamera();
   $('hud-title').textContent = L.title;
@@ -393,7 +427,7 @@ function finishTour() {
 function updateTour(dt) {
   tourTime += dt;
   game.tourCamera(tourTime);
-  const caption = tourTime<1.25 ? 'Магазин · шоколадка за 15 ₽' :
+  const caption = tourTime<1.25 ? 'Магазин · шоколадка за 23 ₽' :
     tourTime<2.7 ? 'Приёмка · здесь взвешивают металл' : 'Оба домика справа от двора →';
   if ($('tour-note').textContent !== caption) $('tour-note').textContent=caption;
   if(tourTime>=4.9) finishTour();
@@ -510,6 +544,17 @@ const actions = {
   'start-level': startLevel,
   resume: () => { input.reset(); mode = 'play'; show(null); },
   restart: startLevel,
+  bonus: () => {
+    mode='match';show('match');input.reset();
+    startMatch(prize=>{
+      if(!preview){
+        if(prize)save.nextPrize={kind:prize,level:LEVELS[levelIndex+1]?.id || 'any'};
+        else delete save.nextPrize;
+        persist();
+      }
+      actions['next-level']();
+    });
+  },
   'next-level': () => {
     if (preview) { goMenu(); return; }
     if (levelIndex + 1 < LEVELS.length) openIntro(levelIndex + 1);
@@ -535,6 +580,9 @@ $('btn-pause').addEventListener('click', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' ? pause() : mode === 'pause' && actions.resume(); });
 
+function useShield(){if(mode==='play')game.activateShield()}
+$('btn-shield').addEventListener('pointerdown',e=>{e.preventDefault();useShield()});
+window.addEventListener('keydown',e=>{if(e.code==='KeyC' && !e.repeat)useShield()});
 // ---------- главный цикл ----------
 let last = performance.now();
 function frame(now) {
@@ -549,6 +597,10 @@ function frame(now) {
   ctx.imageSmoothingEnabled = true;
   if (game) {
     game.draw(ctx);
+    const shieldButton=$('btn-shield');
+    shieldButton.disabled=!game.shields || game.shieldUntil>game.time;
+    const count=String(game.shields);
+    if(shieldButton.firstElementChild.textContent!==count)shieldButton.firstElementChild.textContent=count;
   } else {
     // Фон главного меню: медленно «едем» по Зелёному, слева стоит Полина.
     menuTime += dt;
@@ -582,4 +634,3 @@ window.__polina = { getGame: () => game, input };
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-

@@ -1,3 +1,4 @@
+import { IMG } from './assets.js';
 import { TILE, parseLevel } from './levels.js';
 import { CONFIG, AGES, OUTFITS } from './config.js';
 import { input } from './input.js';
@@ -50,6 +51,9 @@ export class Game {
     this.placePlayer(this.spawn);
     this.lives = CONFIG.startLives;
     this.coins = 0;
+    this.shields = 0;
+    this.shieldUntil = 0;
+    this.openedBoxes = 0;
     let boxes = 0;
     for (const row of this.level.tiles) for (const t of row) if (t === 'B') boxes++;
     this.totalCoins = this.level.coins.length + boxes;
@@ -161,7 +165,7 @@ export class Game {
       if (!bridge.gone && age >= BRIDGE_DELAY) {
         row.fill(' ', bridge.col, bridge.col + bridge.width);
         bridge.gone = true;
-      } else if (bridge.gone && age >= BRIDGE_DELAY + 2.4) {
+      } else if (bridge.gone && this.def.id !== 'zeleny-1' && age >= BRIDGE_DELAY + 2.4) {
         const p = this.player;
         const top = bridge.row * TILE;
         if (p.y < top + 16 && p.y + p.h > top &&
@@ -275,6 +279,13 @@ export class Game {
     }
 
     // Пропасть
+    // Под разрывами настила находится отдельный игровой зал.
+    if (this.events.cave && p.y+p.h > 10*TILE+18 && p.vy>0) {
+      const col=Math.floor((p.x+p.w/2)/TILE);
+      if(this.tile(col,10)===' ' && this.tile(col,11)===' '){
+        this.events.cave(col);return;
+      }
+    }
     const surface = (this.level.h - 2) * TILE + STREAM_DEPTH;
     if (this.level.streams.length && p.y + p.h > surface + 8) {
       const col = (p.x + p.w / 2) / TILE;
@@ -361,7 +372,11 @@ export class Game {
     // Монетка из ящика сразу идёт в копилку.
     this.coins++;
     this.sparkle(cx, cy);
-    this.popup(cx, cy - 10, '+1');
+    this.openedBoxes++;
+    const reward=this.openedBoxes%2===1?'heart':'shield';
+    if(reward==='heart')this.lives++;else this.shields++;
+    this.findFx={x:cx,y:cy,reward,at:this.time};
+    this.popup(cx,cy-28,reward==='heart'?'+1 жизнь':'+1 сфера');
     this.hud();
     // Ящики сверху падают на освободившееся место.
     for (let y = ty; y > 0 && this.level.tiles[y - 1][tx] === 'B'; y--) {
@@ -390,7 +405,7 @@ export class Game {
         continue;
       }
       // Ходят туда-сюда, разворачиваются у стен и у края платформы.
-      e.vx = e.dir * 70;
+      e.vx = e.dir * (this.def.id === 'zeleny-1' ? 70 : e.angry ? 185 : 105);
       e.vy = Math.min(e.vy + G * dt, MAX_FALL);
       const res = this.moveBody(e, dt);
       if (res.left || res.right) e.dir *= -1;
@@ -417,7 +432,15 @@ export class Game {
     this.enemies = this.enemies.filter((e) => e.alive || e.dead > 0);
   }
 
+  activateShield() {
+    if(this.state!=='play' || !this.shields || this.shieldUntil>this.time)return;
+    this.shields--;this.shieldUntil=this.time+7;
+    this.player.invuln=7;
+    this.hud();
+  }
+
   hurt(dir) {
+    if(this.shieldUntil>this.time)return;
     const p = this.player;
     this.lives--;
     this.hud();
@@ -430,6 +453,9 @@ export class Game {
   }
 
   loseLife(reason) {
+    if(this.shieldUntil>this.time){
+      this.placePlayer(this.spawn);this.snapCamera();return;
+    }
     this.lives--;
     this.hud();
     this.popup(this.player.x + this.player.w / 2, this.player.y - 20, reason);
@@ -541,6 +567,10 @@ export class Game {
       else drawCoin(ctx, c.x, c.y + Math.sin(this.time * 3 + c.x) * 3, this.time + c.x * 0.01);
     }
 
+    if(IMG.supply){
+      for(let y=0;y<this.level.h;y++)for(let x=Math.max(0,Math.floor(cx/TILE));x<Math.min(this.level.w,Math.ceil((cx+W)/TILE));x++)
+        if(this.tile(x,y)==='B')ctx.drawImage(IMG.supply,x*TILE,y*TILE,TILE,TILE);
+    }
     this.drawObstacles?.(ctx);
     this.drawYard?.(ctx);
     for (const e of this.enemies) (art.enemy || drawEnemy)(ctx, e, this.time);
@@ -548,7 +578,7 @@ export class Game {
     const p = this.player;
     const gy = this.groundBelow((p.x + p.w / 2) / TILE, (p.y + p.h - 2) / TILE);
     const shadowY = gy - (p.y + p.h) < 260 ? gy : undefined;
-    if (!(p.invuln > 0 && Math.floor(p.invuln * 10) % 2 === 0)) {
+    if (!(p.invuln > 0 && this.shieldUntil<=this.time && Math.floor(p.invuln * 10) % 2 === 0)) {
       drawHeroine(ctx, {
         shadowY,
         x: p.x + p.w / 2, y: p.y + p.h, h: p.h, facing: p.facing,
@@ -558,6 +588,12 @@ export class Game {
       });
     }
 
+    if(this.shieldUntil>this.time && IMG.shield){
+      const d=p.h*1.45;
+      ctx.drawImage(IMG.shield,p.x+p.w/2-d/2,p.y+p.h/2-d/2,d,d);
+    }
+    const fx=this.findFx;
+    if(fx && this.time-fx.at<1 && IMG[fx.reward])ctx.drawImage(IMG[fx.reward],fx.x-15,fx.y-30*(this.time-fx.at),30,30);
     for (const s of this.shots) drawStone(ctx, s.x, s.y, s.r, s.a);
     for (const c of this.level.coins) if (!c.taken && c.x > cx - 40 && c.x < cx + W + 40) drawShadow(ctx, c.x, this.groundBelow(c.x / TILE, c.y / TILE), 10, 0.12);
 
@@ -585,4 +621,3 @@ export class Game {
     if (this.hint && this.hintAlpha > 0) drawHint(ctx, this.hint, W, this.hintAlpha);
   }
 }
-

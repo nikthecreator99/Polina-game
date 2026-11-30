@@ -2,7 +2,7 @@
 import { IMG } from './assets.js';
 import { TILE } from './levels.js';
 
-export const BRIDGE_DELAY = 0.82;
+export const BRIDGE_DELAY = 0.30;
 export const STREAM_DEPTH = 24;
 
 function line(ctx, points, color, width) {

@@ -2,7 +2,7 @@ import { Game } from './game.js';
 import { input } from './input.js';
 import { IMG } from './assets.js';
 
-const T = 48, GROUND = 10 * T, PRICE = 15;
+const T = 48, GROUND = 10 * T, PRICE = 23;
 const finds = [
   [6, 'Медная трубка', 6, 1], [12, 'Ложка с дыркой', 1, 1],
   [17, 'Медный провод', 5, 1], [23, 'Тяжелая железяка', 1, 2],
@@ -33,7 +33,7 @@ export class Yard extends Game {
   }
   get used(){return this.bucket.reduce((n,f)=>n+f.size,0)}
   refresh(){
-    this.events.yardHud(this.used,this.cash,this.prompt);
+    this.events.yardHud(this.used,this.cash,this.prompt,this.lives);
   }
   throwShot(){
     const {site,scale,shop}=this.nearby();
@@ -49,12 +49,13 @@ export class Yard extends Game {
       }
       this.working=site;this.pull=0;
     }else if(scale && this.bucket.length){
-      const pay=this.bucket.reduce((n,f)=>n+f.value,0);
+      const mixed=this.bucket.some(f=>f.value>=5) && this.bucket.some(f=>f.value<5);
+      const pay=(mixed?4:0)+this.bucket.reduce((n,f)=>n+f.value,0);
       this.cash+=pay;this.bucket=[];this.saleAt=this.time;
-      this.popup(scaleX,GROUND-70,'+'+pay+' ₽');this.events.message(this.cash>=PRICE?'Хватает на шоколадку! Магазин справа →':'Ещё '+(PRICE-this.cash)+' ₽ до шоколадки');
+      this.popup(scaleX,GROUND-70,'+'+pay+' ₽'+(mixed?' · комплект!':''));this.events.message(this.cash>=PRICE?'Хватает на шоколадку! Магазин справа →':'Ещё '+(PRICE-this.cash)+' ₽ до шоколадки');
     }else if(shop){
       if(this.cash>=PRICE)this.events.choose();
-      else this.events.message('Шоколадка стоит 15 ₽. Не хватает '+(PRICE-this.cash)+' ₽');
+      else this.events.message('Шоколадка стоит 23 ₽. Не хватает '+(PRICE-this.cash)+' ₽');
     }
   }
   buy(name){
@@ -62,6 +63,8 @@ export class Yard extends Game {
     this.cash-=PRICE;this.state='done';this.events.treat(name);
   }
   hurt(dir){
+    if(this.shieldUntil>this.time)return;
+    this.lives--;if(this.lives<=0){this.gameOver();return}
     const p=this.player;
     this.working=null;this.pull=0;
     p.invuln=2;p.vx=dir*310;p.vy=-390;this.shake=.18;

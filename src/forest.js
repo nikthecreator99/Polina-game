@@ -58,7 +58,7 @@ const forestArt = {
 };
 
 const ESCAPE_TAPS = 3;
-const TRAP_TIME = 3.4;
+const TRAP_TIME = 2.65;
 
 export class Forest extends Game {
   reset() {
@@ -108,6 +108,7 @@ export class Forest extends Game {
       this.trap.time += dt;
       if (this.trap.time >= TRAP_TIME) {
         this.trap = null;
+        if(this.shieldUntil>this.time)return;
         if (this.lives > 1) this.lives--;
         this.loseLife('Паучок добрался!');
       }
@@ -131,7 +132,7 @@ export class Forest extends Game {
   updateEnemies(dt) {
     const p = this.player;
     for (const bear of this.enemies) {
-      bear.x += bear.dir * 82 * dt;
+      bear.x += bear.dir * 118 * dt;
       if (bear.x < bear.home - TILE * 2) bear.dir = 1;
       if (bear.x > bear.home + TILE * 2) bear.dir = -1;
       if (this.trap || p.invuln > 0 || this.state !== 'play') continue;

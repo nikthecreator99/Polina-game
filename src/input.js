@@ -50,6 +50,7 @@ function inRect(x, y, r, pad) {
 
 // Что делает палец в точке (x, y).
 function zoneAt(x, y) {
+  if(document.elementFromPoint(x,y)?.closest('#btn-shield'))return 'shield';
   const W = window.innerWidth;
   const H = window.innerHeight;
   const tr = throwBtn.getBoundingClientRect();
@@ -132,4 +133,3 @@ export function initInput() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-

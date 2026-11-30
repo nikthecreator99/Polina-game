@@ -2,6 +2,12 @@
 // игра рисует запасные фигуры кодом.
 
 const LIST = {
+  cellar: 'img/adventure/cellar.webp',
+  heart: 'img/adventure/heart.webp',
+  shield: 'img/adventure/shield.webp',
+  bat: 'img/adventure/bat.webp',
+  supply: 'img/adventure/supply.webp',
+
   woods: 'img/forest/woods.webp',
   porcini: 'img/forest/porcini.webp',
   chanterelle: 'img/forest/chanterelle.webp',
@@ -84,4 +90,3 @@ export const RIG = {
   yolochka: { cut: 0.918, swing: 0.16, overlap: 0, shuffle: 0.16,
     arm: { shoulderX: 0.567, shoulderY: 0.264, pivotX: 0.084, pivotY: 0.5 } },
 };
-
