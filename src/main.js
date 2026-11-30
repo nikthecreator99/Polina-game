@@ -248,19 +248,15 @@ function buy(id) {
   toast(`Обновка: ${o.name.toLowerCase()}! Полина сразу переоделась`);
 }
 
-// Заставка главы: картинка-сцена, вывеска «вбивается» и блестит, летят листочки.
-// Показываем перед первым уровнем главы; тап — пропустить.
-let splashDone = null;
-function showSplash(sp, then) {
+const story = [
+  ['У калитки', 'Мне шесть. Я Полина, а это Зелёный! Слышишь гудок? Со двора уже слышно, как поезд подходит к станции.'],
+  ['Через ручей', 'До станции есть короткая тропка. По мосткам я бегу быстро: стоит замешкаться, и доски ухнут в овраг!'],
+  ['Наперегонки с поездом', 'Вон уже видно крышу станции. Поможешь добежать? Подбирай монетки и смотри под ноги: гуси тоже вышли на прогулку.'],
+];
+
+function showSplash(then) {
   const el = $('splash');
-  el.querySelector('.splash-bg').src = sp.img;
-  const pl = el.querySelector('.splash-plaque');
-  pl.querySelector('img').src = sp.plaque;
-  pl.style.left = `${sp.box[0] * 100}%`;
-  pl.style.top = `${sp.box[1] * 100}%`;
-  pl.style.width = `${sp.box[2] * 100}%`;
-  pl.style.setProperty('--mask', `url("${sp.plaque}")`);
-  el.style.setProperty('--ratio', sp.ratio);
+  const pictures = [...el.querySelectorAll('.story-landscape img')];
   const leaves = el.querySelector('.splash-leaves');
   leaves.innerHTML = '';
   for (let k = 0; k < 14; k++) {
@@ -274,38 +270,45 @@ function showSplash(sp, then) {
   }
   mode = 'splash';
   show('splash');
-  el.classList.remove('hidden', 'out');
-  void el.offsetWidth;
-  el.classList.add('run');
-  let finished = false;
-  const finish = () => {
-    if (finished) return;
-    finished = true;
-    clearTimeout(t1);
-    el.classList.add('out');
+  el.classList.remove('hidden');
+  let index = 0, timer;
+  function finish() {
+    clearTimeout(timer);
+    el.classList.add('hidden');
     then();
-    setTimeout(() => el.classList.add('hidden'), 700);
-    el.classList.remove('run');
-  };
-  const t1 = setTimeout(finish, 4300);
-  splashDone = finish;
+  }
+  function turn(to) {
+    clearTimeout(timer);
+    index = to;
+    pictures.forEach((img, k) => img.classList.toggle('visible', k === index));
+    $('story-count').textContent = 'Глава 1 · Зелёный　' + (index+1) + ' / ' + story.length;
+    $('story-title').textContent = story[index][0];
+    $('story-text').textContent = story[index][1];
+    $('story-prev').disabled = index === 0;
+    $('story-next').textContent = index === story.length-1 ? 'К управлению ›' : 'Дальше ›';
+    if (index < story.length-1) timer = setTimeout(() => turn(index+1), 11000);
+  }
+  $('story-prev').onclick = () => turn(Math.max(0, index-1));
+  $('story-next').onclick = () => index === story.length-1 ? finish() : turn(index+1);
+  $('story-skip').onclick = finish;
+  turn(0);
 }
-$('splash').addEventListener('click', () => splashDone?.());
 
 function openIntro(i) {
   const L0 = LEVELS[i];
   const firstOfChapter = i === 0 || LEVELS[i - 1].chapter !== L0.chapter;
   if (L0.splash && firstOfChapter && mode !== 'splash') {
-    showSplash(L0.splash, () => openIntro(i));
+    showSplash(() => openIntro(i));
     return;
   }
   levelIndex = i;
   const L = LEVELS[i];
   $('intro-eyebrow').textContent = L.chapter;
-  $('intro-title').textContent = L.title;
+  $('intro-title').textContent = i === 0 ? 'Как играть' : L.title;
+  $('screen-intro').classList.toggle('first-intro', i === 0);
   document.body.classList.toggle('forest-mode', L.theme === 'forest');
   $('intro-text').textContent = L.text;
-  $('intro-text').classList.toggle('hidden', !!L.mission);
+  $('intro-text').classList.toggle('hidden', !!L.mission || i === 0);
   $('yard-guide').classList.toggle('hidden', !L.mission);
   $('screen-intro').classList.toggle('yard-intro', !!L.mission);
   $('intro-hints').classList.toggle('hidden', i !== 0);
@@ -342,7 +345,7 @@ function enterCellar(col,wet=false){
   game=room;room.setView(viewW,VIEW_H);room.snapCamera();room.hud();
   document.body.classList.remove('forest-mode');
   $('hud-title').textContent=wet?'Под водой':'Подземный ход';
-  toast(wet?'Прыгни на щуку сверху — она подвезёт вправо':'Мышь можно сбить камнем или прыжком сверху');
+  toast(wet?'Беги по дну и перепрыгивай камни. Сверху на щуку — и полпути верхом!':'Мышь можно сбить камнем или прыжком сверху');
 }
 function startLevel() {
   const L = LEVELS[levelIndex];

@@ -122,7 +122,10 @@ export class Yard extends Game {
       c.save();c.beginPath();c.rect(s.x-35,s.y-72,70,71);c.clip();
       sprite(c,artKeys[i],s.x,s.y+(s.dug?13:22)-lift,46);
       c.restore();
-      if(IMG.glint){c.save();c.globalAlpha=.58+.25*Math.sin(this.time*3+s.x);c.drawImage(IMG.glint,s.x-23,s.y-24,46,28);c.restore()}
+      if (IMG.digMarker && !s.dug) {
+        const bob = 4 * Math.sin(this.time * 3 + i);
+        c.drawImage(IMG.digMarker, s.x - 13, s.y - 76 + bob, 26, 39);
+      }
     }
     if (this.reveal && this.time-this.reveal.at<1.15){
       const {site,at}=this.reveal;

@@ -3,7 +3,7 @@
 
 const LIST = {
   river: 'img/adventure/river.webp',
-  glint: 'img/adventure/glint.webp',
+  digMarker: 'img/story/dig-marker.webp',
   pebble: 'img/adventure/pebble.webp',
   pike: 'img/adventure/pike.webp',
 

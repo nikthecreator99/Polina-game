@@ -7,7 +7,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Полина">
-  <meta name="theme-color" content="#1d3557">
+  <meta name="theme-color" media="(orientation: portrait)" content="#5f823a">
+  <meta name="theme-color" media="(orientation: landscape)" content="#1d3557">
   <title>Приключения Полины</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/polina-180.png">
@@ -34,7 +35,7 @@
       <div class="pad-arrow right">▶</div>
     </div>
     <div id="actions">
-      <button id="btn-shield" class="act-btn" type="button" aria-label="Включить сферу (C)"><b>0</b></button>
+      <button id="btn-shield" class="act-btn" type="button" aria-label="Включить сферу (C)"><b>0</b><span>Сфера</span></button>
       <button id="btn-throw" class="act-btn" aria-label="Бросить камень"><i class="stone-icon"></i><small id="ammo">10</small><span id="yard-verb"></span></button>
       <button id="btn-jump" class="act-btn big" aria-label="Прыжок">⤒</button>
     </div>
@@ -111,15 +112,16 @@
     <div class="card">
       <p class="eyebrow" id="intro-eyebrow"></p>
       <h2 id="intro-title"></h2>
-      <div id="yard-guide" class="hidden"><article><img src="img/yard/shovel.webp" alt=""><div><b>Ищи блеск</b><p>Пройдись по двору и загляни под мостки. Бери лопату: нажми «Копать», а для меди — дважды.</p></div></article><article><img src="img/yard/bucket.webp" alt=""><div><b>Тяни и складывай</b><p>Зажми «Тянуть». Если появилась шкала, отпусти кнопку, когда бегунок окажется в зелёной зоне. Катушке нужны два точных рывка. Перепрыгивай гусей: они выбивают находки из ведра.</p></div></article><article><img src="img/yard/scale.webp" alt=""><div><b>Сдай на вес</b><p>Иди вправо к зелёной приёмке. Нажми «Сдать». За медь и дешёвую железку в одном ведре дадут ещё 4 ₽.</p></div></article><article><img src="img/yard/shop.webp" alt=""><div><b>Выбери шоколадку</b><p>Собери 23 ₽ и зайди в жёлтый магазин правее приёмки. Не хватило? Вернись во двор.</p></div></article><small>На клавиатуре действие — X, прыжок — пробел.</small></div><p id="intro-text"></p>
+      <div id="yard-guide" class="hidden"><article><img src="img/yard/shovel.webp" alt=""><div><b>Ищи стрелки</b><p>Золотые стрелки над землёй укажут, где копать. Бери лопату: нажми «Копать», а для меди — дважды.</p></div></article><article><img src="img/yard/bucket.webp" alt=""><div><b>Тяни и складывай</b><p>Зажми «Тянуть». Если появилась шкала, отпусти кнопку, когда бегунок окажется в зелёной зоне. Катушке нужны два точных рывка. Перепрыгивай гусей: они выбивают находки из ведра.</p></div></article><article><img src="img/yard/scale.webp" alt=""><div><b>Сдай на вес</b><p>Иди вправо к зелёной приёмке. Нажми «Сдать». За медь и дешёвую железку в одном ведре дадут ещё 4 ₽.</p></div></article><article><img src="img/yard/shop.webp" alt=""><div><b>Выбери шоколадку</b><p>Собери 23 ₽ и зайди в жёлтый магазин правее приёмки. Не хватило? Вернись во двор.</p></div></article><small>На клавиатуре действие — X, прыжок — пробел.</small></div><p id="intro-text"></p>
       <div class="forest-guide">
         <div><img src="img/forest/bear.webp" alt=""><span>Медвежата ходят по тропе. Перепрыгивай их или проходи по мосткам.</span></div>
         <div><img src="img/forest/web.webp" alt=""><span>Перепрыгивай паутинку. Запуталась? Трижды нажми прыжок, пока паучок спускается.</span></div>
       </div>
       <ul id="intro-hints" class="hints">
-        <li><b>◀ ▶</b> слева: бежать</li>
-        <li><b>⤒</b> справа: прыжок (держи дольше, чтобы прыгнуть выше)</li>
-        <li><b><i class="stone-icon small"></i></b> справа: бросить камень, он ломает ящики и прогоняет гусей</li>
+        <li><strong>Бег</strong><span>Держи ◀ или ▶ слева.</span><small>Клавиши ← →</small></li>
+        <li><strong>Прыжок</strong><span>Нажми ⤒ справа. Держи дольше, чтобы прыгнуть выше.</span><small>Пробел</small></li>
+        <li><img src="img/adventure/pebble.webp" alt=""><strong>Камень</strong><span>Разбей ящик или прогони гуся. На старте 10 камней.</span><small>Клавиша X</small></li>
+        <li><img src="img/adventure/shield.webp" alt=""><strong>Сфера</strong><span>Нашла заряд? Нажми сферу справа вверху для защиты.</span><small>Клавиша C</small></li>
       </ul>
       <button class="btn primary" data-action="start-level">Поехали!</button>
       <button class="btn link" data-action="menu">Главное меню</button>
@@ -166,10 +168,18 @@
 
   <!-- Заставка главы -->
   <div id="splash" class="hidden" aria-label="Заставка главы">
-    <div class="splash-scene">
-      <img class="splash-bg" alt="">
-      <div class="splash-plaque"><img alt=""></div>
+    <div class="story-landscape" aria-hidden="true">
+      <img src="img/story/yard.webp" alt="">
+      <img src="img/story/bridge.webp" alt="">
+      <img src="img/story/station.webp" alt="">
     </div>
+    <img class="story-polina" src="img/polina/front-sundress.webp" alt="Полина в жёлтом платье">
+    <button type="button" class="story-skip" id="story-skip">Пропустить</button>
+    <article class="story-page" aria-live="polite">
+      <small id="story-count"></small><h2 id="story-title"></h2><p id="story-text"></p>
+      <div class="story-nav"><button type="button" id="story-prev" aria-label="Предыдущая сцена">‹</button>
+      <button type="button" class="btn primary" id="story-next">Дальше ›</button></div>
+    </article>
     <div class="splash-leaves"></div>
   </div>
 
@@ -190,9 +200,8 @@
 
   <div id="rotate">
     <div class="rotate-card">
-      <div class="rotate-phone"><span></span></div>
-      <p class="rotate-title">Поверните экран горизонтально</p>
-      <p class="rotate-sub">Так Полине будет где разбежаться!</p>
+      <p class="rotate-title">Поверни телефон</p>
+      <p class="rotate-sub">Держи его горизонтально, чтобы играть за Полину.</p>
     </div>
   </div>
 

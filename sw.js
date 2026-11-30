@@ -1,6 +1,6 @@
 // Офлайн-кэш: после первого открытия игра работает без интернета.
 // При каждом обновлении игры увеличивай VERSION, чтобы iPad подхватил новые файлы.
-const VERSION = 'v27';
+const VERSION = 'v28';
 const CACHE = `polina-${VERSION}`;
 const FILES = [
   './',
@@ -28,7 +28,13 @@ const FILES = [
   './src/river.js',
   './img/adventure/birch.webp',
   './img/adventure/river.webp',
-  './img/adventure/glint.webp',
+  './img/story/birch-portrait.webp',
+  './img/story/bridge.webp',
+  './img/story/dig-marker.webp',
+  './img/story/paper.webp',
+  './img/story/rotate.webp',
+  './img/story/station.webp',
+  './img/story/yard.webp',
   './img/adventure/pebble.webp',
   './img/adventure/pike.webp',
 
