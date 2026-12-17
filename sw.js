@@ -1,10 +1,21 @@
 // Офлайн-кэш: после первого открытия игра работает без интернета.
 // При каждом обновлении игры увеличивай VERSION, чтобы iPad подхватил новые файлы.
-const VERSION = 'v28';
+const VERSION = 'v29';
 const CACHE = `polina-${VERSION}`;
 const FILES = [
   './',
   './index.html',
+  './3d/',
+  './3d/index.html',
+  './3d/style.css',
+  './3d/main.js',
+  './3d/village.bin',
+  './3d/world.js',
+  './3d/config.js',
+  './3d/render.js',
+  './3d/village.js',
+  './3d/progress.js',
+  './3d/guide.js',
   './img/yard/shovel.webp',
   './img/yard/chocolate.webp',
   './img/yard/bucket.webp',
@@ -108,12 +119,12 @@ const FILES = [
   './icons/polina-512.png',
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map(path => new Request(path, {cache:'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => /^polina-v[0-9]+$/.test(k) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -123,21 +134,28 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin) return;
+  if (!url.href.startsWith(self.registration.scope)) return;
   if (url.pathname.endsWith('/version.json')) {
     e.respondWith(fetch(e.request.url, { cache: 'no-store' }));
     return;
   }
-  const net = e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache' });
-  e.respondWith(
-    net
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await fetch(e.request, {cache:'no-cache'});
+      if (res.ok) {
+        try { await cache.put(e.request, res.clone()); } catch { /* storage full */ }
         return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))),
-  );
+      }
+      return (await cache.match(e.request, {ignoreSearch:true})) || res;
+    } catch {
+      const saved = await cache.match(e.request, {ignoreSearch:true});
+      if (saved) return saved;
+      if (e.request.mode === 'navigate') {
+        const mode3d = url.pathname.startsWith(new URL('./3d/', self.registration.scope).pathname);
+        return (await cache.match(mode3d ? './3d/index.html' : './index.html')) || Response.error();
+      }
+      return Response.error();
+    }
+  })());
 });

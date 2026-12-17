@@ -125,8 +125,7 @@ async function reloadFresh(v) {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     await reg?.update();
-    const keys = await caches.keys();
-    await Promise.all(keys.map((k) => caches.delete(k)));
+    // The new worker takes over after its offline files are ready.
   } catch { /* всё равно перезагрузим */ }
   location.replace(`${location.pathname}?v=${v || Date.now()}`);
 }

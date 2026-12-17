@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#83c9ed">
+  <link rel="icon" href="../icons/polina-192.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icons/polina-180.png">
+  <title>Летняя пробежка · Зелёный в 3D</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="view" aria-label="Зелёный. Беги по тропинке к станции"></canvas>
+  <header>
+    <div class="stats"><img src="../img/adventure/heart.webp" alt="Жизни"><b id="health">5</b>
+      <img src="../img/obj/coin.png" alt="Монеты"><b id="coins">0</b></div>
+    <button id="route" aria-label="Выбрать маршрут"><span id="arrow">↑</span><span id="distance">До станции 108 м</span><span>▾</span></button>
+    <button id="pause" aria-label="Пауза">Ⅱ</button>
+  </header>
+  <div id="guide" hidden></div>
+  <div id="controls">
+    <div id="stick" aria-label="Движение"><i></i></div>
+    <button id="act" hidden></button>
+    <button id="throw" aria-label="Бросить камень"><img src="../img/adventure/pebble.webp" alt=""><b id="ammo">10</b></button>
+    <button id="jump" aria-label="Прыгнуть">↑</button>
+  </div>
+  <section id="routes" hidden>
+    <div class="paper">
+      <h1>Куда идём?</h1>
+      <p id="diary"></p>
+      <nav id="choices"></nav>
+      <button id="close">Вернуться</button>
+    </div>
+  </section>
+  <section id="panel">
+    <div class="paper">
+      <small>Зелёный · Глава 1</small>
+      <h1 id="title">Летняя пробежка</h1>
+      <p id="summary">Загружаем деревню…</p>
+      <button id="resume" hidden>Продолжить</button>
+      <button id="restart" hidden>Начать заново</button>
+      <a href="../">В меню 2D</a>
+    </div>
+  </section>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

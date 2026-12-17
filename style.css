@@ -859,3 +859,14 @@ canvas#game {
   .story-landscape img {transition:none}
   .splash-leaves {display:none}
 }
+
+.world-switch {
+  position:absolute; z-index:3; top:calc(8px + var(--safe-t)); left:calc(12px + var(--safe-l));
+  display:flex; padding:3px; border:2px solid #f5c36b; background:#fff2d6; border-radius:40px;
+  box-shadow:0 3px 0 #955619,0 5px 12px #25140c4f;
+  font:900 clamp(17px,4.5vh,25px) Georgia,serif;
+}
+.world-switch > * {display:grid;place-items:center;min-width:clamp(60px,16vh,96px);height:clamp(34px,9vh,48px);border-radius:36px}
+.world-switch span {color:#fff8dd;background:linear-gradient(#689f3e,#356925);text-shadow:0 2px 1px #233d18}
+.world-switch a {color:#60351e;text-decoration:none}
+.world-switch a:active,.world-switch a:focus-visible {background:#ffdc8a}
