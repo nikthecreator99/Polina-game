@@ -23,6 +23,10 @@ def piece(data, color, xyz, size, tilt=0, turn=0):
     mat=Matrix.Rotation(turn,3,'Y') @ Matrix.Rotation(tilt,3,'Z') @ Matrix.Diagonal(Vector(size))
     for v in verts:
         v.co=mat @ v.co + Vector(xyz)
+    # The binary format uses one byte for palette indices.
+    if len(palette)>=255 and color not in palette:
+        rgb=bytes.fromhex(color)
+        color=min(palette,key=lambda c:sum((a-b)**2 for a,b in zip(rgb,bytes.fromhex(c))))
     index=palette.setdefault(color,len(palette))
     for v in verts:
         for f in v.link_faces: f.material_index=index
@@ -439,6 +443,120 @@ def board(name,caption):
     label.to_mesh_clear()
 for name,caption in [('storeSign','МАГАЗИН'),('millSign','ЛЕСОПУНКТ'),('metalSign','ПРИЁМКА'),('forestSign','ЛЕСНАЯ'),('townSign','СОВЕТСКАЯ'),('railSign','ЖЕЛЕЗНОДОРОЖНАЯ'),('greenSign','ЗЕЛЁНАЯ'),('octSign','ОКТЯБРЬСКАЯ'),('westSign','ПРОЛЕТАРСКАЯ')]:
     board(name,caption)
+# Close-up sets for the river and the old timber yard.
+model('pad')
+for x,z,r in [(0,0,.52),(.45,.53,.33),(-.54,.29,.24)]:
+    cone('26654d',x,0,z,r,r,.035,13)
+    cone('74ad36',x,.026,z,r,r,.032,13)
+    for i in range(7):
+        a=i*.86
+        post('a9cf49',x,.05,z,x+.8*r*sin(a),.05,z+.8*r*cos(a),.013)
+for i in range(10):
+    a=i*.6283
+    ball('fff5e4' if i%2 else 'ffacc0',.121*sin(a),.113,.121*cos(a),.076,.088,.078,2)
+ball(gold,0,.163,0,.091,.086,.096,2)
+model('rush')
+for i in range(15):
+    x,z=rand(-.51,.51),rand(-.42,.42)
+    h=rand(.63,1.56)
+    end=x+rand(-.32,.32)
+    post(pick(['61942d','b0cc29','427a26']),x,-.21,z,end,h,z,.044)
+    if i%4==0:post('88472c',end,h,z,end+.04,h+.36,z,.081)
+model('float')
+post('363235',0,-.2,0,0,.56,0,.027)
+ball('fff9d8',0,.11,0,.147,.216,.147,2)
+ball('ff4221',0,.239,0,.136,.178,.136,2)
+cone('ffcf27',0,.504,0,.049,.052,.235)
+cone('fffbee',0,.64,0,.045,.044,.071)
+model('ripple')
+for i in range(42):
+    a,b=i*pi/21,(i+1)*pi/21
+    if i%14<12:post('d3ffff',sin(a),0,cos(a),sin(b),0,cos(b),.018)
+model('lineThread')
+post('fff6dd',0,0,0,0,0,1,.003)
+model('drop')
+ball('92efff',0,0,0,.046,.086,.047,2)
+# Length, girth, body height and markings vary by species.
+for name,back,belly,fin,w,h,l in [
+    ('perch','478949','f7df73','ff642b',.24,.31,.65),
+    ('crucian','b57b31','ffcf55','cc5d1e',.25,.38,.59),
+    ('jack','376755','cbd69e','f08b39',.181,.191,.83),
+    ('ruff','806a39','eed787','baa268',.21,.25,.62),
+    ('roach','618489','f5f1cc','f36a30',.21,.245,.66),
+    ('bream','857254','ebbb71','736459',.181,.411,.663),
+    ('ide','617062','e3d09c','ea6531',.223,.28,.7),
+    ('zander','647954','e7d782','8a9260',.201,.237,.783),
+    ('bleak','4091a9','ebf9ff','94a8ae',.148,.174,.653),
+    ('vendace','416b85','d5f5fc','6c8698',.173,.198,.707),
+    ('whitefish','446178','e9eeea','718998',.197,.239,.74),
+    ('burbot','634929','dec77a','9a712f',.19,.177,.84)]:
+    model(name)
+    ball(back,0,.015,0,w,h,l,2)
+    ball(belly,0,-.17*h,.034,w*1.019,.86*h,.93*l,2)
+    ball(back,0,.17*h,0,w*.98,h*.88,l*.96,2)
+    if name=='jack':ball(back,0,0,.88*l,.16,.111,.264,2)
+    if name=='burbot':
+        ball(back,0,0,.56,.225,.151,.292,2)
+        post(belly,0,-.08,.797,0,-.226,.85,.014)
+    for i in range(7 if name in ['ruff','perch','zander'] else 4):
+        post(fin,0,h*.75,.131-i*.071,0,h*(1.58-i*.068),-.077-i*.071,.053)
+    for s in [-1,1]:
+        ball(fin,s*w,-.04,-.093,.137,.041,.097,2)
+        ball(fin,s*w*.41,-.9*h,-.23,.04,.084,.135,2)
+        ball(cream,s*.626*w,.34*h,.654*l,.067,.07,.082,2)
+        ball('232531',s*(.626*w+.029),.34*h+.018,.654*l+.02,.049,.049,.054,2)
+        ball(white,s*(.626*w+.061),.34*h+.04,.654*l+.027,.014,.014,.014)
+        if name in ['perch','zander']:
+            for j in range(5):
+                z=l*(-.56+j*.23)
+                ball('254437',s*w*(1-(z/l)**2)**.5,.33*h,z,.023,h*.56,.031)
+        if name in ['jack','burbot','ruff']:
+            for j in range(9):
+                z=l*(-.6+j*.127)
+                ball('fde48b' if name!='ruff' else '493924',s*w*(1-(z/l)**2)**.5,h*(.28 if j%2 else -.04),z,.026,.034,.034)
+    model(name+'Tail')
+    for s in [-1,1]:
+        post(fin,0,0,-l*.786,0,s*.194,-l-.228,.069)
+        ball(fin,0,s*.067,-l-.09,.05,.102,.134,2)
+    for mesh in [library[name],bm]:
+        for v in mesh.verts: v.co=Matrix.Rotation(-1.08,3,'Z') @ v.co
+model('soil')
+cone('724123',0,.028,0,.554,.49,.166,8)
+ball('bb7138',0,.113,0,.523,.19,.515,2)
+for i in range(11):
+    a=i*.57
+    ball(pick(['8f4d28','a65b2f','d88a46','bc6e35']),.354*sin(a),.172,.349*cos(a),.135,.109,.139)
+for i in range(6):ball('edb160',rand(-.21,.21),.277,rand(-.21,.21),.032,.034,.041)
+model('hole')
+cone('874b27',0,0,0,.57,.498,.094,12)
+cone('492b21',0,.053,0,.43,.44,.044,12)
+model('wire')
+for i in [-1,0,1]:
+    post('bd451a',i*.079,.17,0,i*.079,.17,1,.058)
+    post('ff9c3a',i*.079,.216,0,i*.079,.216,1,.041)
+    post('ffe8a7',i*.079,.251,0,i*.079,.251,1,.019)
+for z in [.13,.76]:box('543a39',0,.196,z,.31,.177,.104)
+model('spade')
+box('576473',0,.034,.123,.372,.08,.412)
+ball('8aa8b1',0,.046,.29,.191,.056,.134,2)
+box('c1e0df',0,.073,.15,.316,.039,.31)
+post('90502c',0,.07,.05,0,.343,-.903,.052)
+for s in [-1,1]:post('e54623',0,.343,-.903,s*.148,.39,-1.114,.044)
+post('994126',-.148,.39,-1.114,.148,.39,-1.114,.048)
+model('clod')
+ball('b4672d',0,0,0,.065,.063,.071)
+model('trail')
+for i in range(8):
+    a,b=i*pi/4,(i+1)*pi/4
+    post('ffdb51',.55*sin(a),.018,.55*cos(a),.55*sin(b),.018,.55*cos(b),.033)
+model('buttercup')
+for i in range(16):
+    x,z=rand(-.64,.64),rand(-.36,.36)
+    h=rand(.19,.42)
+    post('407b26',x,0,z,x+.06,h,z,.016)
+    for j in range(5):ball(cream,x+.06+.065*sin(j*1.26),h,z+.065*cos(j*1.26),.047,.037,.047)
+    ball('ffac00',x+.06,h+.022,z,.057,.046,.057)
+
 # Compact indexed triangle library. XYZ millimetres and one palette index per triangle.
 with Path(__file__).with_name('village.bin').open('wb') as out:
     out.write(bytes([len(palette)]))

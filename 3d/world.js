@@ -71,7 +71,8 @@ export function makeWorld() {
 }
 
 export class Run {
-  constructor() {
+  constructor(sound=()=>{}) {
+    this.sound=sound;this.foot=0;
     Object.assign(this, makeWorld());
     this.village=new Village();
     this.village.guide=makeGuide(this.walls);
@@ -108,6 +109,7 @@ export class Run {
   damage(fall) {
     const p=this.player;
     if(!fall && this.immune>0) return;
+    this.sound(fall?'water':'hurt');
     if(--this.lives<=0) { this.status='lost';return; }
     if(fall) {
       Object.assign(p,{x:path(this.checkpoint),z:this.checkpoint,y:0,vx:0,vy:0,vz:0,ground:true,yaw:0});
@@ -121,9 +123,9 @@ export class Run {
   }
   shoot() {
     if(this.cooldown>0 || this.status!=='playing') return;
-    if(!this.ammo) { this.say('Камни кончились. Перепрыгивай!');return; }
+    if(!this.ammo) { this.sound('miss'); this.say('Камни кончились. Перепрыгивай!');return; }
     const p=this.player;
-    this.ammo--;
+    this.ammo--;this.sound('throw');
     this.cooldown=.32;
     let distance=11, dir=p.yaw, dy=.7;
     for(const obj of [...this.geese,...this.boxes]) {
@@ -140,13 +142,14 @@ export class Run {
   step(dt,input) {
     if(this.status!=='playing') return;
     const p=this.player;
+    if(Math.floor((this.time+dt)/13)>Math.floor(this.time/13))this.sound('bird');
     this.time+=dt;
     this.cooldown-=dt;
     this.immune-=dt;
     this.jumpTimer-=dt;
     this.grace=p.ground ? .1 : this.grace-dt;
     if(this.jumpTimer>0 && this.grace>0) {
-      p.vy=8.45;
+      this.sound('jump');p.vy=8.45;
       p.ground=false;
       this.grace=this.jumpTimer=0;
     }
@@ -183,26 +186,31 @@ export class Run {
     for(const w of this.walls) contact(w.x,w.z,w.dx,w.dz,w.h);
     for(const box of this.boxes) if(box.alive) contact(box.x,box.z,.45,.45,.9);
     if(oldY<-.18 && (!river || ground>=0)) {this.damage(true);return;}
+    if(!p.ground && p.y<=ground && p.vy< -3)this.sound('land');
     p.ground=p.y<=ground && p.vy<=0;
     if(p.ground) {p.y=ground;p.vy=0;this.stride+=Math.hypot(p.vx,p.vz)*dt*2.45;}
+    if(this.stride>this.foot){
+      this.foot=this.stride+3.14;
+      this.sound(river?'plank':'step');
+    }
     if(p.y<-.88) {this.damage(true);return;}
     this.progress=Math.max(p.z,this.progress);
-    for(const z of flags) if(Math.abs(p.z-z)<.25 && this.checkpoint!==z) {this.checkpoint=z;this.say('Здесь можно продолжить забег');}
+    for(const z of flags) if(Math.abs(p.z-z)<.25 && this.checkpoint!==z) {this.checkpoint=z;this.sound("save");this.say('Здесь можно продолжить забег');}
     for(const coin of this.coins) {
       if(!coin.collected && Math.hypot(p.x-coin.x,p.z-coin.z)<.75 && Math.abs(coin.y-p.y-.81)<1.18) {
-        coin.collected=true;this.score++;this.burst(coin,'coin');
+        coin.collected=true;this.sound('coin');this.score++;this.burst(coin,'coin');
       }
     }
     for(const shot of this.shots) {
       shot.x+=shot.dx*dt;shot.z+=shot.dz*dt;shot.dy-=5*dt;shot.y+=shot.dy*dt;shot.life-=dt;
       if(shot.y<=0 || this.walls.some(w=>shot.y<w.h && Math.abs(shot.x-w.x)<w.dx && Math.abs(shot.z-w.z)<w.dz)){
-        shot.life=0;continue;
+        this.sound('stone');shot.life=0;continue;
       }
       for(const target of [...this.boxes,...this.geese]) {
         if(!target.alive||shot.y>1.23||Math.hypot(shot.x-target.x,shot.z-target.z)>.67) continue;
-        target.alive=false;shot.life=0;this.burst(target,'box');
-        if(target===this.boxes[2] || target===this.boxes[4]) {this.ammo+=3;this.say('+3 камня');}
-        if(target===this.boxes[5]) {this.lives++;this.say('+1 жизнь');}
+        this.sound(target.home?'goose':'crack');target.alive=false;shot.life=0;this.burst(target,'box');
+        if(target===this.boxes[2] || target===this.boxes[4]) {this.sound('pick');this.ammo+=3;this.say('+3 камня');}
+        if(target===this.boxes[5]) {this.sound('life');this.lives++;this.say('+1 жизнь');}
         break;
       }
     }
@@ -210,6 +218,8 @@ export class Run {
     for(const g of this.geese) {
       if(!g.alive)continue;
       const chase=Math.abs(p.z-g.home)<3.5 && Math.abs(p.x-g.x)<5;
+      if(chase && !g.alert)this.sound('goose');
+      g.alert=chase;
       const goal=chase?p.x:path(g.home)+Math.sin(this.time*1.36+g.home)*2.2;
       const dz=(chase?p.z:g.home)-g.z;
       const dx=goal-g.x;
@@ -218,7 +228,7 @@ export class Run {
       g.z+=dz*speed;
       if(Math.abs(dx)+Math.abs(dz)>.1) g.yaw=Math.atan2(dx,dz);
       if(Math.hypot(p.x-g.x,p.z-g.z)<.64 && p.y<.91) {
-        if(oldY>.55 && p.vy<0) {g.alive=false;p.vy=6;this.burst(g,'coin');}
+        if(oldY>.55 && p.vy<0) {this.sound("goose");g.alive=false;p.vy=6;this.burst(g,'coin');}
         else if(p.y<.59) this.damage(false);
       }
     }

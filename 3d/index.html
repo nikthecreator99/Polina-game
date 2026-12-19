@@ -12,25 +12,45 @@
 </head>
 <body>
   <canvas id="view" aria-label="Зелёный. Беги по тропинке к станции"></canvas>
-  <header>
+  <header id="hud">
     <div class="stats"><img src="../img/adventure/heart.webp" alt="Жизни"><b id="health">5</b>
       <img src="../img/obj/coin.png" alt="Монеты"><b id="coins">0</b></div>
     <button id="route" aria-label="Выбрать маршрут"><span id="arrow">↑</span><span id="distance">До станции 108 м</span><span>▾</span></button>
     <button id="pause" aria-label="Пауза">Ⅱ</button>
   </header>
-  <div id="guide" hidden></div>
+  <div id="guide" role="status" hidden></div>
   <div id="controls">
     <div id="stick" aria-label="Движение"><i></i></div>
     <button id="act" hidden></button>
     <button id="throw" aria-label="Бросить камень"><img src="../img/adventure/pebble.webp" alt=""><b id="ammo">10</b></button>
     <button id="jump" aria-label="Прыгнуть">↑</button>
   </div>
+  <section id="outing" hidden>
+    <div id="out-top">
+      <button id="leave">‹ Назад</button>
+      <strong id="out-title"></strong>
+      <button id="hold" aria-label="Приостановить">Ⅱ</button>
+    </div>
+    <div id="prompt" role="status"></div>
+    <div id="out-bottom">
+      <div id="readout">
+        <b id="counter"></b>
+        <div id="gauge"><i id="zone"></i><i id="needle"></i></div>
+        <progress id="haul" max="1" value="0"></progress>
+      </div>
+      <button id="play-action"></button>
+    </div>
+    <div id="result" hidden>
+      <h1 id="catch"></h1><p id="prize"></p>
+      <button id="again"></button><button id="finish">К Полине</button>
+    </div>
+  </section>
   <section id="routes" hidden>
     <div class="paper">
       <h1>Куда идём?</h1>
       <p id="diary"></p>
       <nav id="choices"></nav>
-      <button id="close">Вернуться</button>
+      <button id="album">Мой улов</button><button id="close">Вернуться</button>
     </div>
   </section>
   <section id="panel">
@@ -38,6 +58,7 @@
       <small>Зелёный · Глава 1</small>
       <h1 id="title">Летняя пробежка</h1>
       <p id="summary">Загружаем деревню…</p>
+      <div id="audio-prefs" hidden><button id="music"></button><button id="sfx"></button></div>
       <button id="resume" hidden>Продолжить</button>
       <button id="restart" hidden>Начать заново</button>
       <a href="../">В меню 2D</a>

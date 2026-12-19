@@ -1,7 +1,7 @@
 import {Run,flags,finish,channels} from './world.js';
 import {destinations} from './village.js';
 const key='polina-zeleny-3d-1';
-const props=['destination','money','chocolate','supper','dress','catchCount','visited'];
+const props=['destination','money','chocolate','supper','dress','catchCount','visited','records'];
 const lists={coins:'collected',geese:'alive',boxes:'alive',mushrooms:'taken',scrap:'taken'};
 export function saveWalk(run,yaw,dolly) {
   try {
@@ -21,7 +21,7 @@ export function restoreWalk() {
     if(!d || !Object.hasOwn(destinations,d.destination) || ![0,...flags].includes(d.checkpoint))return;
     if(![d.lives,d.ammo,d.yaw,d.dolly,d.dress].every(Number.isFinite)||d.lives<=0||d.dolly<.75||d.dolly>1.5||![0,1,2,3].includes(d.dress))return;
     const r=new Run(),v=r.village;
-    for(const k of props)v[k]=d[k];
+    for(const k of props)v[k]=d[k]??v[k];
     for(const [k,prop] of Object.entries(lists))(r[k]||v[k]).forEach((obj,i)=>obj[prop]=!!d[k][i]);
     r.boards.forEach((b,i)=>b.age=d.broken[i]?1:-1);
     r.score=r.coins.filter(c=>c.collected).length;
