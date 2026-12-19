@@ -72,3 +72,54 @@ const [key]=storage.keys(),old=JSON.parse(storage.get(key));delete old.records;
 storage.set(key,JSON.stringify(old));
 assert.deepEqual(restoreWalk().run.village.records,{});
 console.log('12 species, 120 catches, escapes, 4 cables, loss, rewards and existing saves OK');
+
+import {race,record,bestTime,clock} from './story.js';
+import {Controller} from './gamepad.js';
+for(const broken of [false,true]){
+  const course=race(undefined,3);
+  assert.equal(course.village.dress,3);
+  if(broken)course.boards.forEach(b=>b.age=1);
+  const jumps=[5,11,16,...(broken?[21.25,26]:[]),33,38,43,48,53,57,62,66.9,...(broken?[74.8,79.5]:[]),87,93,99,103];
+  const shots=[14,46.5,83,96];
+  for(let i=0;i<3000&&course.status==='playing';i++){
+    const p=course.player;
+    if(p.z>=shots[0]){course.shoot();shots.shift();}
+    if(p.ground&&p.z>=jumps[0]){course.jumpTimer=.16;jumps.shift();}
+    course.step(dt,{x:0,z:1});
+    assert.equal(p.x,0);
+  }
+  assert.equal(course.status,'won');
+  assert.equal(course.lives,5);
+  assert.equal(course.checkpoint,85);
+  assert(course.boards.some(b=>b.age>.9));
+  assert(course.boards.every(b=>b.age>.9||(!broken&&b.age===-1)));
+}
+const fall=race();
+fall.player.z=60;
+for(let i=0;i<200&&fall.lives===5;i++)fall.step(dt,{x:0,z:1});
+assert.equal(fall.player.z,60);
+assert.equal(fall.player.x,0);
+assert.equal(fall.lives,4);
+assert(record(21.5));assert(!record(22));assert(record(20));
+assert.equal(bestTime(),20);
+assert.equal(clock(59.999),'1:00,00');
+assert.deepEqual(restoreWalk().run.village.records,{});
+
+const controller=new Controller();
+const pad={index:1,axes:[.04,-1,.1,0],buttons:Array.from({length:17},()=>({pressed:false}))};
+const sample=ms=>controller.read([null,pad],ms);
+assert.equal(sample(0).move,'Up');
+assert.equal(sample(20).x,0);
+pad.buttons[0].pressed=true;
+assert(sample(40).pressed[0]);
+assert(!sample(60).pressed[0]);
+pad.buttons[0].pressed=false;
+assert(sample(90).released[0]);
+pad.axes[1]=0;
+pad.buttons[15].pressed=true;
+assert.equal(sample(100).move,'Right');
+assert.equal(sample(160).move,'');
+assert.equal(sample(500).move,'Right');
+assert(controller.read([],550).lost);
+assert(!controller.read([],600).lost);
+console.log('Story, broken crossings, checkpoints, record, controller and disconnect OK');

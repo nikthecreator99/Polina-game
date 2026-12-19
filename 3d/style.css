@@ -156,3 +156,84 @@ p {margin:8px 0 15px;line-height:1.3;font-size:clamp(15px,3.4vh,19px)}
   #result p {margin:1px 0 3px;font-size:14px}
   #result h1 {font-size:20px}
 }
+
+.tools {display:flex;gap:9px;align-items:center}
+#toStory,#world {padding:8px 15px;min-height:41px}
+#toStory {background:linear-gradient(#fff0a6,#ffbf56)}
+#stone-count {display:none}
+.using-pad #jump,.using-pad #throw,.using-pad #stick {display:none}
+.using-pad #stone-count {display:inline-flex;align-items:center;gap:4px}
+#stone-count::before {content:'';width:24px;height:22px;background:url('../img/adventure/pebble.webp') center/contain no-repeat}
+.using-pad #controls #act {bottom:var(--bottom)}
+.using-pad :is(button,a):focus,button:focus-visible {outline:4px solid #ffdb4d;outline-offset:3px;box-shadow:0 0 0 9px #163f32}
+#devices,#map {position:fixed;inset:0;display:grid;place-items:center}
+#devices {background:#12332970;overflow:auto;align-items:safe center}
+#devices,#devices * {touch-action:pan-y}
+#devices .paper {width:min(94vw,740px);padding:clamp(22px,5vh,42px) 7%}
+#devices strong {color:#2b6127}
+#devices p {font-size:clamp(14px,2.1vw,18px);margin:6px 0 10px}
+#tv[aria-pressed=true],#devices-back,#map-link,#start-label,#map h1,.number {
+  background:linear-gradient(#649b3d,#305f2a);color:#fff8dc;text-shadow:0 2px #224b22
+}
+#map {
+  background:#96d3f0 url('../img/ui/zeleny-trail.webp') center/cover no-repeat;
+  padding:var(--top) var(--right) var(--bottom) var(--left);
+  grid-template-rows:auto 1fr auto;overflow-y:auto;touch-action:pan-y
+}
+#world {position:absolute;top:var(--top);left:var(--left);font-size:clamp(14px,2.1vw,20px)}
+#map h1,.number,#start-label {border:3px solid #f8c66a;box-shadow:0 4px #86501b,0 6px 14px #35271070;border-radius:50px}
+#map h1 {font-size:clamp(19px,3.3vw,32px);padding:6px 24px;margin:0}
+#level {
+  position:relative;justify-self:start;margin:22px 0 0 18%;width:clamp(228px,35vw,365px);
+  padding:30px 18px 21px;border:0;border-radius:0;background:transparent url('../img/story/paper.webp') center/100% 100% no-repeat;
+  filter:drop-shadow(0 6px 6px #41250080);box-shadow:none
+}
+.number {position:absolute;top:-22px;width:48px;height:48px;display:grid;place-items:center;font-size:28px}
+#level strong {font-size:clamp(25px,4vw,40px)}
+#best {font:700 clamp(14px,2vw,18px) var(--body);margin:3px 0 10px}
+#start-label {padding:6px 20px;font-size:clamp(17px,2.6vw,24px)}
+#map p {margin:0;background:#12382eed;color:var(--ink);font:650 clamp(14px,2vw,19px) var(--body);border-radius:24px;padding:8px 18px;text-align:center}
+#panel .paper p {margin:4px 0 8px}
+#panel .paper a {margin:8px auto 0;width:fit-content}
+#panel .paper {padding-inline:5%;max-width:740px}
+:root.tv {
+  --left:max(4vw,env(safe-area-inset-left));--right:max(4vw,env(safe-area-inset-right));
+  --top:max(4vh,env(safe-area-inset-top));--bottom:max(5vh,env(safe-area-inset-bottom))
+}
+.tv #guide,.tv #prompt,.tv #counter,.tv #map p {font-size:clamp(17px,2.5vw,26px)}
+.tv #hud,.tv .paper button,.tv #route {font-size:clamp(17px,2.4vw,24px)}
+.tv #guide {top:calc(var(--top) + 56px)}
+@media (max-width:740px) {
+  .tools {gap:5px}
+  #toStory {font-size:14px;padding:6px 9px}
+  #hud #route {font-size:14px;gap:3px;padding-inline:6px;left:50%;max-width:38vw}
+  #distance {overflow:hidden;text-overflow:ellipsis}
+  #world {padding-inline:10px}
+}
+@media(max-width:590px) {
+  #hud #route {position:absolute;top:52px;translate:-50% 0;max-width:88vw;font-size:16px}
+  #guide,.tv #guide {top:calc(var(--top) + 102px)}
+  #world {position:static;justify-self:start}
+  #map {grid-template-rows:auto auto 1fr auto;gap:16px}
+  #level {justify-self:center;margin-left:0}
+  #audio-prefs button {font-size:14px;padding-inline:8px}
+}
+@media(max-height:450px) {
+  #devices .paper {padding:22px 11% 32px}
+  #devices p,#panel .paper p {font-size:14px;margin:4px 0 6px}
+  #panel .paper {padding:22px 7% 34px}
+  #panel button,#devices button {padding:6px 12px;margin:4px;font-size:15px}
+  #panel small {display:none}
+  #level {padding:24px 10px 18px}
+  #level strong {font-size:26px}
+  #start-label {font-size:17px}
+}
+
+#route:disabled {opacity:1;cursor:default}
+#devices .paper {padding-inline:min(12vw,98px)}
+#panel .paper {padding-bottom:max(34px,6vh)}
+body:has(#panel:not([hidden]),#devices:not([hidden]),#routes:not([hidden]),#map:not([hidden])) :is(#guide,#controls,#hud,#outing) {visibility:hidden}
+@media(max-height:450px) {
+  #devices .paper {padding-block:19px 30px}
+  #devices p {line-height:1.23}
+}

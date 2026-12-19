@@ -38,7 +38,7 @@ const fragment = `
 precision highp float;
 varying vec3 color, world;
 varying float distanceZ;
-uniform float shadow, surface, time;
+uniform float shadow, surface, time, story;
 float hash(vec2 p) {
   vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
   q+=dot(q,q.yzx+33.33);
@@ -78,6 +78,7 @@ void main(){
       float side=abs(p.x-sin(p.y*.103)*3.);
       float lane=min(min(abs(p.y-10.),abs(p.y-40.)),min(abs(p.y-48.),abs(p.y-90.)));
       side=min(side,1.38+min(length(vec2(lane,max(0.,abs(p.x)-17.))),abs(p.x-17.)+max(0.,p.y-94.)));
+      if(story>.5)side=abs(p.x)*1.27;
       float edge=side+.38*fleck+grain*.18;
       vec3 grass=mix(vec3(.34,.6,.14),vec3(.69,.82,.23),.46*fleck+.54*noise(p*.38));
       vec3 road=mix(vec3(.81,.568,.305),vec3(1.,.855,.54),.34*fleck+.29*grain+.25);
@@ -125,7 +126,7 @@ export function renderer(gl,buffer) {
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const u={};
-  for(const name of ['eye','look','closeup','lens','origin','pose','shadow','surface','time','breeze']) u[name]=gl.getUniformLocation(program,name);
+  for(const name of ['eye','look','closeup','lens','origin','pose','shadow','story','surface','time','breeze']) u[name]=gl.getUniformLocation(program,name);
   const meshes=unpack(buffer);
   for(const [index,shade] of [[1,[.29,.61,.96]],[2,[.95,.23,.35]],[3,[.24,.8,.58]],[4,[.68,.4,.93]]]) {
     const data=meshes.girl.slice();
@@ -226,20 +227,27 @@ export function renderer(gl,buffer) {
     }
     for(const b of run.boxes) if(b.alive && visible(b.x,b.z,1)) draw('box',b.x,0,b.z);
     for(const g of run.geese) if(g.alive && visible(g.x,g.z,1)) draw('goose',g.x,.035*Math.abs(Math.sin(t*10)),g.z,g.yaw);
-    const village=run.village;
-    for(const dog of village.dogs)if(visible(dog.x,dog.z,1))draw('dog',dog.x,.058*Math.abs(Math.sin(t*10)),dog.z,dog.yaw,1,.05*Math.sin(t*10));
-    for(const list of [village.mushrooms,village.scrap])for(const item of list){
-      if(!item.taken && visible(item.x,item.z,1)){
-        draw(item.type,item.x,item.type==='copper'?-.21:0,item.z,item.z,1.25);
-        if(item.type==='copper')draw('soil',item.x,0,item.z,0,.76);
-        if(!shade && item.type==='copper' && village.target(run.player)!==item)draw('marker',item.x,.9+.1*Math.sin(t*4),item.z,Math.atan2(sin,cos));
+    if(!run.story){
+      const village=run.village;
+      for(const dog of village.dogs)if(visible(dog.x,dog.z,1))draw('dog',dog.x,.058*Math.abs(Math.sin(t*10)),dog.z,dog.yaw,1,.05*Math.sin(t*10));
+      for(const list of [village.mushrooms,village.scrap])for(const item of list){
+        if(!item.taken && visible(item.x,item.z,1)){
+          draw(item.type,item.x,item.type==='copper'?-.21:0,item.z,item.z,1.25);
+          if(item.type==='copper')draw('soil',item.x,0,item.z,0,.76);
+          if(!shade && item.type==='copper' && village.target(run.player)!==item)draw('marker',item.x,.9+.1*Math.sin(t*4),item.z,Math.atan2(sin,cos));
+        }
+      }
+      if(visible(path(finish),finish,3))girl(run,shade,true);
+    }else if(!shade){
+      for(let i=0;i<5;i++){
+        const z=143-(t*7.5)%215+i*7.6;
+        if(visible(-13,z,4))draw('train',-13,.13,z,-Math.PI/2);
       }
     }
-    if(visible(path(finish),finish,3))girl(run,shade,true);
     girl(run,shade);
     if(shade)return;
-    const target=village.target(run.player);
-    if(visible(target.x,target.z,2)){
+    const target=!run.story && run.village.target(run.player);
+    if(target && visible(target.x,target.z,2)){
       const height=target.type?1.54:2.31;
       draw('marker',target.x,height+.134*Math.sin(t*3),target.z,Math.atan2(sin,cos),1.85);
     }
@@ -251,7 +259,7 @@ export function renderer(gl,buffer) {
       const x=16*Math.sin(.27*t+i*.14),z=14*i+10*Math.cos(.27*t);
       if(visible(x,z,1))draw('bird',x,6+i%3+.4*Math.sin(t*3+i),z,.27*t+1.57,1,.2*Math.cos(t*6));
     }
-    if(visible(6,24,4)){
+    if(!run.story && visible(6,24,4)){
       draw('rod',5.22,.15,23.92,.19,1.22);
       for(let i=0;i<6;i++)draw('pad',i%2?8.85:3.65,-.24,24+i*.72,i,.64);
       for(let i=0;i<4;i++)draw('rush',8.52+i*.81,-.25,23.22+i*.19,i,.69);
@@ -265,7 +273,7 @@ export function renderer(gl,buffer) {
     for(const c of run.coins) if(!c.collected && visible(c.x,c.z,.5)) draw('coin',c.x,c.y+.068*Math.sin(t*3+c.z),c.z,t*2.3+c.z*.3);
     for(const s of run.sparks)draw(s.color,s.x,s.y,s.z,t*6,s.color==='coin' ? .22:.095,t*4);
     for(const s of run.shots) draw('rock',s.x,s.y,s.z,t*7,.22);
-    if(run.player.z>62)for(let i=0;i<6;i++) draw('train',((t*6)%144)-86+i*7.6,.13,finish+10);
+    if(!run.story && run.player.z>62)for(let i=0;i<6;i++) draw('train',((t*6)%144)-86+i*7.6,.13,finish+10);
   }
   return (run,yaw,width,height,dolly=1,activity=null,keyboard=false)=>{
     const aspect=width/height;
@@ -273,11 +281,16 @@ export function renderer(gl,buffer) {
     const distance=(aspect<1?5.4:4.5)*dolly;
     sin=Math.sin(yaw);cos=Math.cos(yaw);
     eyeX=p.x-sin*distance;eyeZ=p.z-cos*distance;
-    const pitch=.247,zoom=clamp(aspect*1.8,1.16,2.04);
+    const pitch=run.story?.18:.247,zoom=run.story?clamp(aspect*1.55,.84,2.3):clamp(aspect*1.8,1.16,2.04);
+    if(run.story){
+      sin=-1;cos=0;
+      eyeX=8.4;eyeZ=p.z+Math.min(2.8,aspect/zoom*2.9);
+    }
+    gl.uniform1f(u.story,run.story?1:0);
     wide=aspect/zoom;
     gl.viewport(0,0,width,height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
-    gl.uniform3f(u.eye,eyeX,1+1.67*dolly+Math.max(0,p.y)*.52,eyeZ);
+    gl.uniform3f(u.eye,eyeX,run.story?3.05+Math.max(0,p.y-1)*.28:1+1.67*dolly+Math.max(0,p.y)*.52,eyeZ);
     gl.uniform4f(u.look,cos,sin,Math.cos(pitch),Math.sin(pitch));
     gl.uniform2f(u.lens,zoom/aspect,zoom);
     gl.uniform1f(u.time,run.time);

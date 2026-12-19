@@ -2,7 +2,9 @@ import {Outing,height,grams,species} from './outings.js';
 import {sound,unlock,quiet,toggle,preferences} from './audio.js';
 import {destinations,hyp} from './village.js';
 import {saveWalk,restoreWalk} from './progress.js';
-import {Run,clamp} from './world.js';
+import {Controller,menuInput} from './gamepad.js';
+import {race,bestTime,clock,record} from './story.js';
+import {Run,clamp,finish} from './world.js';
 import {renderer} from './render.js';
 
 const $=id=>document.getElementById(id);
@@ -12,13 +14,125 @@ let {run,yaw,dolly}=restoreWalk()||{run:new Run(),yaw:0,dolly:1};
 let draw, paused=false,last=0,stickId=null,heading=null,manualUntil=0,nextSave=0;
 run.sound=sound;
 const fingers=new Map();
-function save(){saveWalk(run,yaw,dolly);}
+function save(){if(!run.story)saveWalk(run,yaw,dolly);}
 window.addEventListener('pagehide',save);
 const keys=new Set(), stick={x:0,z:0};
 const touch=matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints>0;
 const help=touch?'Веди джойстик слева. Справа — прыжок и камень. Двумя пальцами меняй масштаб.':'Беги на WASD или стрелках. Пробел — прыжок, X — камень. F — действие, M — маршруты. Мышью вращай камеру, колёсиком меняй масштаб.';
 
 let activity=null,pointer=null,keyboard=false;
+let walk=null,confirmReset=false;
+const controller=new Controller();
+let input=controller.read([],0),usingPad=false,lock=null,requesting=false;
+function padMode(on){
+  if(usingPad===on)return;
+  usingPad=on;
+  document.body.classList.toggle('using-pad',on);
+  if(activity)keyboard=on;
+}
+window.addEventListener('pointerdown',()=>padMode(false),true);
+window.addEventListener('keydown',()=>padMode(false),true);
+async function wake(){
+  if(!document.documentElement.classList.contains('tv') || document.hidden){
+    if(lock)await lock.release().catch(()=>{});
+    return;
+  }
+  if(!navigator.wakeLock||requesting||lock)return;
+  requesting=true;
+  try{
+    const handle=await navigator.wakeLock.request('screen');
+    lock=handle;
+    handle.addEventListener('release',()=>{if(lock===handle)lock=null;});
+    if(!document.documentElement.classList.contains('tv'))await handle.release();
+  }catch{/* Low Power Mode and unsupported browsers may decline the request. */}
+  finally{requesting=false;}
+}
+document.addEventListener('visibilitychange',wake);
+function tvMode(on){
+  document.documentElement.classList.toggle('tv',on);
+  $('tv').setAttribute('aria-pressed',String(on));
+  label('tv',on?'Режим ТВ · вкл':'Режим ТВ · выкл');
+  wake();
+}
+try{tvMode(localStorage.getItem('zeleny3d-tv')==='1');}catch{tvMode(false);}
+$('tv').onclick=()=>{
+  const on=!document.documentElement.classList.contains('tv');
+  tvMode(on);
+  try{localStorage.setItem('zeleny3d-tv',on?'1':'0');}catch{}
+};
+$('setup').onclick=()=>{$('panel').hidden=true;$('devices').hidden=false;};
+$('devices-back').onclick=()=>{$('devices').hidden=true;$('panel').hidden=false;};
+function map(){
+  if(!draw||activity||(!run.story && !active()))return;
+  resetInput();save();paused=true;quiet(true);
+  $('panel').hidden=true;$('map').hidden=false;
+  const best=bestTime();
+  label('best',best?'Рекорд · '+clock(best):finish+' м · 3 переправы');
+  label('start-label',run.story&&run.status==='playing'?'Продолжить забег':best?'Побить рекорд':'Начать забег');
+}
+function startRace(){
+  if(!run.story)walk={run,yaw,dolly};
+  run=race(sound,walk.run.village.dress);
+  yaw=0;dolly=1;
+  resetInput();resume();
+}
+$('level').onclick=()=>run.story&&run.status==='playing'?resume():startRace();
+$('world').onclick=()=>{
+  if(walk){
+    ({run,yaw,dolly}=walk);
+    walk=null;nextSave=run.time+5;
+    resetInput();
+  }
+  resume();
+};
+$('toStory').onclick=$('map-link').onclick=map;
+function back(){
+  if(!$('devices').hidden)return $('devices-back').click();
+  if(!$('map').hidden)return $('world').click();
+  if(paused){
+    if(run.story&&run.status!=='playing')return map();
+    return resume();
+  }
+  if(activity)return leave();
+  pause();
+}
+function poll(now,dt){
+  let pads=[];
+  try{pads=navigator.getGamepads?.()||[];}catch{}
+  input=controller.read(pads,now);
+  if(!$('devices').hidden)label('connection',input.connected?'Геймпад подключён':navigator.getGamepads?'Жду нажатия на геймпаде':'Браузер не видит геймпады');
+  if(input.lost){
+    padMode(false);pause();return;
+  }
+  if(document.hidden)return;
+  if(activity&&input.released[0])activity.held=false;
+  if(input.used)padMode(true);
+  if(!usingPad)return;
+  const b=input.pressed;
+  if(b[1])return back();
+  if(b[9])return paused?back():pause();
+  if(paused||activity?.done){
+    const root=['devices','map','routes','panel','result'].find(id=>!$(id).hidden);
+    if(root)menuInput($(root),input);
+    return;
+  }
+  if(!active())return;
+  if(activity){
+    keyboard=true;
+    if(input.move)keyActivity({code:'Arrow'+input.move,preventDefault(){}});
+    if(b[0])keyActivity({code:'Space',preventDefault(){}});
+    return;
+  }
+  if(b[5])return map();
+  if(!run.story){
+    if(b[4])return routes();
+    if(b[3])return interact();
+    if(input.turn)orbit(input.turn*dt*2.5);
+    dolly=clamp(dolly+input.zoom*dt,.75,1.5);
+  }
+  if(b[0])run.jumpTimer=.17;
+  if(b[2])run.shoot();
+}
 function settings(){
   for(const key of ['sfx','music']){
     label(key,(key==='sfx'?'Звуки':'Музыка')+(preferences[key]?' · вкл':' · выкл'));
@@ -36,7 +150,7 @@ function begin(item){
   run.player.vx=run.player.vz=0;
   const v=run.village;
   activity=new Outing(item,v.wires,sound);
-  keyboard=false;
+  keyboard=usingPad;
   v.destination=activity.fishing?'pond':'yard';
   $('controls').hidden=$('guide').hidden=$('hud').hidden=true;
   $('outing').hidden=false;
@@ -76,13 +190,13 @@ function activityHud(){
     label('finish',won&&!fish&&v.wires===4?'К приёмке':'К Полине');
     return;
   }
-  const text=dig&&!touch?'Нажимай на бугорки вдоль провода':a.hint;
+  const text=dig&&usingPad?'Выбирай бугорок крестовиной и нажимай ✕':dig&&!touch?'Нажимай на бугорки вдоль провода':a.hint;
   label('prompt',dig && a.time<a.flashUntil?a.message:text);
   $('prompt').classList.toggle('alert',stage==='bite'||(reel&&(a.tension>.76||a.tension<.18)));
   $('play-action').hidden=dig;
   if($('play-action').disabled!==(stage==='cast'))$('play-action').disabled=stage==='cast';
   const action={aim:'Забросить',cast:'Заброс…',wait:'Подсечь',bite:'Подсечь!',reel:a.held?'Тянем…':'Зажми и тяни',pull:'Тянуть!'};
-  label('play-action',action[stage]);
+  label('play-action',(usingPad?'✕  ':'')+action[stage]);
   const count=fish?reel?'До берега · '+Math.ceil((1-a.progress)*12)+' м':aim?'Сила заброса':stage==='bite'?'Клюёт!':'Следи за поплавком':
     (dig?'Провод · '+a.found+' из '+a.path.length:'Рывки · '+a.progress+' из 3')+'　Попытки · '+a.strikes;
   label('counter',count);
@@ -164,16 +278,29 @@ function resetInput() {
 }
 function gamePanel() {
   resetInput();paused=true;save();quiet(true);
+  confirmReset=false;
   $('audio-prefs').hidden=false;
+  $('map-link').hidden=!run.story;
+  $('map-link').toggleAttribute('data-first',run.status==='won');
+  $('restart').toggleAttribute('data-first',run.status==='lost');
+  label('restart',run.story?'Забег заново':'Начать заново');
   if(run.status!=='playing')sound(run.status==='won'?'win':'lost');
   const won=run.status==='won', lost=run.status==='lost';
   $('title').textContent=won?'Успели к поезду!':lost?'Попробуем ещё?':'Пауза';
   $('summary').textContent=won?'Кристина встретила Полину у вокзала! Можно остаться в Зелёном и выбрать ещё маршрут. Монеты — '+run.score+' из '+run.coins.length+'.':lost?'Жизни закончились. Гусей можно прогнать камнем или прыжком сверху.':help+' Нажми на стрелку вверху, чтобы выбрать маршрут.';
   if(activity)$('summary').textContent=activity.fishing?'После всплеска подсекай. Зажми кнопку, чтобы тянуть, и отпускай при рывках. Чем тяжелее рыба, тем сильнее она сопротивляется.':'Веди раскопки вдоль провода. Затем трижды потяни в зелёной зоне. Без ошибок получишь три камня.';
-  $('resume').hidden=lost;
-  $('resume').textContent=won?'Гулять дальше':'Продолжить';
+  if(usingPad && !activity && !won && !lost)label('summary','Левый стик — бег, правый — камера. ✕ прыжок, □ камень, △ действие. L1 маршруты, R1 сюжет.');
+  if(run.story){
+    label('title',won?'Успели к поезду!':lost?'Ещё попытку?':'К поезду!');
+    const result=clock(run.time)+' · Монеты '+run.score+' из '+run.coins.length;
+    label('summary',won?result+(record(run.time)?' · Новый рекорд!':''):
+      lost?'Жизни закончились. Прыгай на гусей сверху или бросай в них камни.':
+      'Беги вправо к станции. Флажки сохраняют место забега. '+result);
+  }
+  $('resume').hidden=lost||!!(won&&run.story);
+  label('resume',won?'Гулять дальше':'Продолжить');
   $('restart').hidden=false;
-  document.querySelector('.paper a').hidden=false;
+  document.querySelector('#panel a').hidden=!!run.story;
   $('panel').hidden=false;
 }
 function pause() {
@@ -182,9 +309,14 @@ function pause() {
   gamePanel();
 }
 function resume() {
-  if(run.status==='lost')return;
+  if(run.status==='lost'||(run.story&&run.status==='won'))return;
   if(run.status==='won')run.status='playing';
-  quiet(false);$('routes').hidden=true;
+  quiet(false);$('routes').hidden=$('map').hidden=$('devices').hidden=true;
+  label('toStory',run.story?'К карте':'К сюжету');
+  $('route').disabled=!!run.story;
+  $('route').lastElementChild.hidden=!!run.story;
+  $('route').setAttribute('aria-label',run.story?'До финиша':'Выбрать маршрут');
+  if(!activity)hud();
   paused=false;
   last=performance.now();
   $('panel').hidden=true;
@@ -192,7 +324,13 @@ function resume() {
 $('pause').onclick=pause;
 $('resume').onclick=resume;
 $('restart').onclick=()=>{
-  if(run.status!=='lost' && !confirm('Начать прогулку заново? Сбросятся только задания и находки в 3D.'))return;
+  if(run.story)return startRace();
+  if(run.status!=='lost'&&!confirmReset){
+    confirmReset=true;
+    label('summary','Начать прогулку заново? Задания и находки в открытом мире сбросятся.');
+    label('restart','Да, начать заново');
+    return;
+  }
   leave();run=new Run(sound);yaw=nextSave=manualUntil=0;dolly=1;save();resume();
 };
 const pictures={station:'obj/train-head.png',home:'polina/front-sundress.webp',wood:'forest/porcini.webp',yard:'yard/cable.webp',scale:'yard/scale.webp',shop:'yard/chocolate.webp',pond:'adventure/pike.webp',dog:'obj/sign.png'};
@@ -202,7 +340,7 @@ function turnToGoal(){
   yaw=Math.atan2(q.x-p.x,q.z-p.z);heading=null;
 }
 function routes(){
-  if(!active())return;
+  if(run.story||!active())return;
   paused=true;resetInput();save();
   document.querySelector('#routes h1').textContent='Куда идём?';
   label('album','Мой улов');$('choices').className='';
@@ -227,7 +365,7 @@ function routes(){
 $('route').onclick=routes;
 $('close').onclick=resume;
 function interact(){
-  if(!active()||activity||!run.player.ground||!run.village.verb(run))return;
+  if(run.story||!active()||activity||!run.player.ground||!run.village.verb(run))return;
   const item=run.village.nearby(run.player);
   if(item==='pond'||item?.type==='copper')return begin(item);
   run.village.act(run);save();hud();
@@ -238,7 +376,7 @@ window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 const active=()=>draw && !paused && run.status==='playing';
 window.addEventListener('keydown',e=>{
-  if(draw && e.code==='Escape' && !e.repeat) {if(paused)resume();else pause();return;}
+  if(draw && e.code==='Escape' && !e.repeat) {back();return;}
   if(!active()) return;
   if(activity)return keyActivity(e);
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
@@ -246,7 +384,8 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code==='Space')run.jumpTimer=.17;
   if(e.code==='KeyX'||e.code==='KeyJ')run.shoot();
-  if(e.code==='KeyR')turnToGoal();
+  if(e.code==='KeyR'&&!run.story)turnToGoal();
+  if(e.code==='KeyP')map();
   if(e.code==='KeyF')interact();
   if(e.code==='KeyM')routes();
 });
@@ -281,7 +420,7 @@ function span() {
 }
 canvas.onpointerdown=e=>{
   if(activity)return inputActivity(e);
-  if(!active()||fingers.size>=2)return;
+  if(run.story||!active()||fingers.size>=2)return;
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   canvas.setPointerCapture(e.pointerId);
 };
@@ -294,7 +433,7 @@ canvas.onpointermove=e=>{
   if(old)dolly=clamp(dolly*old/span(),.75,1.5);
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>fingers.delete(e.pointerId);
-canvas.onwheel=e=>{if(active()&&!activity){e.preventDefault();dolly=clamp(dolly+e.deltaY*.001,.75,1.5);}};
+canvas.onwheel=e=>{if(active()&&!activity&&!run.story){e.preventDefault();dolly=clamp(dolly+e.deltaY*.001,.75,1.5);}};
 $('jump').onpointerdown=e=>{e.preventDefault();if(active())run.jumpTimer=.17;};
 $('throw').onpointerdown=e=>{e.preventDefault();if(active())run.shoot();};
 document.oncontextmenu=e=>e.preventDefault();
@@ -302,9 +441,13 @@ document.oncontextmenu=e=>e.preventDefault();
 function controls(dt) {
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   const rotation=down('KeyE','PageDown')-down('KeyQ','PageUp');
-  if(rotation)orbit(rotation*dt*2.5);
-  const x=stick.x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
-  const z=stick.z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown');
+  if(!run.story && rotation)orbit(rotation*dt*2.5);
+  const x=stick.x+input.x+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
+  const z=stick.z+input.z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown');
+  if(run.story){
+    const forward=Math.abs(x)>=Math.abs(z)?x:z;
+    return {x:0,z:Math.abs(forward)<.12?0:clamp(forward,-1,1)};
+  }
   // Keep the movement frame stable while following a sustained turn.
   if(Math.hypot(x,z)<.12){heading=null;return {x:0,z:0};}
   const angle=Math.atan2(x,z);
@@ -328,16 +471,32 @@ function hud() {
   label('health',run.lives);
   label('ammo',run.ammo);
   label('coins',run.score);
+  label('stone-count',run.ammo);
+  if(run.story){
+    $('act').hidden=true;
+    $('arrow').style.transform='rotate(90deg)';
+    label('distance','Финиш · '+Math.ceil(finish-p.z)+' м');
+    let hint='';
+    if(run.time<run.until)hint=run.notice;
+    else if(p.z<5)hint=usingPad?'Вправо — бег · ✕ прыжок · □ камень':touch?'Веди джойстик вправо. Прыгай кнопкой ↑':'Беги вправо · Пробел — прыжок · X — камень';
+    else if(p.z>15 && p.z<19)hint='Прыгни на гуся сверху!';
+    else if(p.z>20 && p.z<25)hint='Мостки рушатся. Не останавливайся!';
+    else if(p.z>58 && p.z<67)hint='Прыгай на островок и ещё раз на берег!';
+    else if(p.z>102)hint='Ещё немного до станции!';
+    label('guide',hint);
+    $('guide').hidden=!hint;
+    return;
+  }
   const v=run.village, target=v.target(p), q=v.waypoint(p,run.boards);
   const angle=Math.atan2(q.x-p.x,q.z-p.z)-yaw;
   $('arrow').style.transform='rotate('+angle+'rad)';
   label('distance',destinations[v.goal].name+' · '+Math.ceil(hyp(target,p))+' м');
   const action=p.ground?v.verb(run):'';
   $('act').hidden=!action;
-  label('act',action+(action&&!touch?' · F':''));
+  label('act',action+(action?(usingPad?' · △':!touch?' · F':''):''));
   let hint='';
   if(run.time<run.until)hint=run.notice;
-  else if(run.time<5 && Math.hypot(p.x,p.z)<2)hint='Нажми на стрелку вверху, чтобы выбрать маршрут';
+  else if(run.time<5 && Math.hypot(p.x,p.z)<2)hint=usingPad?'L1 — маршруты · R1 — к сюжету':'Нажми на стрелку вверху, чтобы выбрать маршрут';
   else if(!action && p.z>3 && p.z<8 && Math.abs(p.x)<4 && run.boxes[0].alive)hint='Разбей ящик камнем или перепрыгни';
   else if(!action && p.z>17 && p.z<23 && Math.abs(p.x)<4)hint='Мостки рушатся! Беги без остановки';
   else if(p.z>60 && p.z<64 && Math.abs(p.x)<6)hint='Впереди две переправы подряд';
@@ -359,6 +518,7 @@ function frame(now) {
   }
   let dt=clamp((now-last)/1000,0,.12);
   last=now;
+  poll(now,dt);
   if(active()) {
     if(activity){
       if(activity.done)activity.displayTime+=dt;

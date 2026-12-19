@@ -71,13 +71,17 @@ export function makeWorld() {
 }
 
 export class Run {
-  constructor(sound=()=>{}) {
+  constructor(sound=()=>{},course=null) {
     this.sound=sound;this.foot=0;
-    Object.assign(this, makeWorld());
-    this.village=new Village();
-    this.village.guide=makeGuide(this.walls);
-    this.boxes=blocks.map(([z,d])=>({x:path(z)+d,z,alive:true}));
-    this.geese=[19.5,39,49,59,85,99].map((z,i)=>({x:path(z)+(i%2?1.4:-1.5),z,home:z,alive:true,yaw:Math.PI}));
+    if(course)Object.assign(this,course);
+    else{
+      this.checkpoints=flags;
+      Object.assign(this, makeWorld());
+      this.village=new Village();
+      this.village.guide=makeGuide(this.walls);
+      this.boxes=blocks.map(([z,d])=>({x:path(z)+d,z,alive:true}));
+      this.geese=[19.5,39,49,59,85,99].map((z,i)=>({x:path(z)+(i%2?1.4:-1.5),z,home:z,alive:true,yaw:Math.PI}));
+    }
     this.player={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,ground:true};
     this.time=0;
     this.progress=0;
@@ -112,8 +116,8 @@ export class Run {
     this.sound(fall?'water':'hurt');
     if(--this.lives<=0) { this.status='lost';return; }
     if(fall) {
-      Object.assign(p,{x:path(this.checkpoint),z:this.checkpoint,y:0,vx:0,vy:0,vz:0,ground:true,yaw:0});
-      this.say('У мостков есть камни. Ещё один мост у края посёлка.');
+      Object.assign(p,{x:this.story?0:path(this.checkpoint),z:this.checkpoint,y:0,vx:0,vy:0,vz:0,ground:true,yaw:0});
+      this.say(this.story?'Прыгай на островок посередине, затем на берег.':'У мостков есть камни. Ещё один мост у края посёлка.');
     } else {
       p.vy=4;
       p.ground=false;
@@ -165,7 +169,7 @@ export class Run {
     p.vy-=21*dt;
     p.y+=p.vy*dt;
     p.x=clamp(p.x+p.vx*dt,-23.5,23.5);
-    p.z=clamp(p.z+p.vz*dt,-5,finish+.25);
+    p.z=clamp(p.z+p.vz*dt,this.story?0:-5,finish+.25);
     const river=channels.find(([a,b])=>p.z>a && p.z<b);
     const crossing=Math.abs(p.x-17)<1.62 || (Math.abs(p.x-6)<1.62 && p.z<=25 && p.z>22);
     let ground=river&&!crossing?-4:0;
@@ -195,7 +199,13 @@ export class Run {
     }
     if(p.y<-.88) {this.damage(true);return;}
     this.progress=Math.max(p.z,this.progress);
-    for(const z of flags) if(Math.abs(p.z-z)<.25 && this.checkpoint!==z) {this.checkpoint=z;this.sound("save");this.say('Здесь можно продолжить забег');}
+    for(const z of this.checkpoints){
+      if(Math.abs(p.z-z)>=.25 || (this.story?z<=this.checkpoint:z===this.checkpoint))continue;
+      this.checkpoint=z;
+      this.sound('save');
+      if(this.story)this.burst({x:-1.4,z,y:1.55},'coin');
+      else this.say('Здесь можно продолжить забег');
+    }
     for(const coin of this.coins) {
       if(!coin.collected && Math.hypot(p.x-coin.x,p.z-coin.z)<.75 && Math.abs(coin.y-p.y-.81)<1.18) {
         coin.collected=true;this.sound('coin');this.score++;this.burst(coin,'coin');
@@ -220,8 +230,8 @@ export class Run {
       const chase=Math.abs(p.z-g.home)<3.5 && Math.abs(p.x-g.x)<5;
       if(chase && !g.alert)this.sound('goose');
       g.alert=chase;
-      const goal=chase?p.x:path(g.home)+Math.sin(this.time*1.36+g.home)*2.2;
-      const dz=(chase?p.z:g.home)-g.z;
+      const goal=this.story?0:chase?p.x:path(g.home)+Math.sin(this.time*1.36+g.home)*2.2;
+      const dz=(chase?(this.story?clamp(p.z,g.home-1.5,g.home+1.5):p.z):g.home)-g.z;
       const dx=goal-g.x;
       const speed=Math.min(1,dt*(chase?2.75:1.5)/Math.max(.01,Math.hypot(dx,dz)));
       g.x+=dx*speed;
@@ -236,6 +246,10 @@ export class Run {
       s.x+=s.dx*dt;s.z+=s.dz*dt;s.dy-=12*dt;s.y+=s.dy*dt;s.life-=dt;
     }
     this.sparks=this.sparks.filter(s=>s.life>0);
+    if(this.story){
+      if(this.status==='playing' && p.z>=finish)this.status='won';
+      return;
+    }
     this.village.update(this,dt);
     if(this.status!=='playing'||this.village.visited)return;
     if(p.z>=finish-1.65 && Math.abs(p.x-path(finish))<2.6) {

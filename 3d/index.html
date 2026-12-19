@@ -14,9 +14,9 @@
   <canvas id="view" aria-label="Зелёный. Беги по тропинке к станции"></canvas>
   <header id="hud">
     <div class="stats"><img src="../img/adventure/heart.webp" alt="Жизни"><b id="health">5</b>
-      <img src="../img/obj/coin.png" alt="Монеты"><b id="coins">0</b></div>
+      <img src="../img/obj/coin.png" alt="Монеты"><b id="coins">0</b><span id="stone-count"></span></div>
     <button id="route" aria-label="Выбрать маршрут"><span id="arrow">↑</span><span id="distance">До станции 108 м</span><span>▾</span></button>
-    <button id="pause" aria-label="Пауза">Ⅱ</button>
+    <div class="tools"><button id="toStory">К сюжету</button><button id="pause" aria-label="Пауза">Ⅱ</button></div>
   </header>
   <div id="guide" role="status" hidden></div>
   <div id="controls">
@@ -53,14 +53,37 @@
       <button id="album">Мой улов</button><button id="close">Вернуться</button>
     </div>
   </section>
+  <section id="map" hidden aria-label="Карта уровней">
+    <button id="world">‹ В открытый мир</button>
+    <h1>Глава 1 · Зелёный</h1>
+    <button id="level" data-first>
+      <span class="number">1</span>
+      <strong>К поезду!</strong>
+      <span id="best">108 м · 3 переправы</span>
+      <span id="start-label">Начать забег</span>
+    </button>
+    <p>Добеги до станции. Монеты собирай по желанию.</p>
+  </section>
+  <section id="devices" hidden>
+    <div class="paper">
+      <h1>Геймпад и ТВ</h1>
+      <strong id="connection" role="status"></strong>
+      <p>На выключенном DualShock 4 зажми SHARE и PS до мигания. Выбери геймпад в настройках Bluetooth на iPhone и нажми любую кнопку.</p>
+      <p>Левый стик — бег, правый — камера. ✕ прыжок и выбор, □ камень, △ действие, ○ назад. L1 маршруты, R1 сюжет, OPTIONS пауза.</p>
+      <strong>AirPlay с iPhone</strong>
+      <p>Подключи оба устройства к одной сети Wi-Fi. В Пункте управления выбери «Повтор экрана» и свой телевизор с AirPlay. Поверни iPhone горизонтально.</p>
+      <button id="tv" data-first></button><button id="devices-back">Назад</button>
+    </div>
+  </section>
   <section id="panel">
     <div class="paper">
       <small>Зелёный · Глава 1</small>
       <h1 id="title">Летняя пробежка</h1>
       <p id="summary">Загружаем деревню…</p>
-      <div id="audio-prefs" hidden><button id="music"></button><button id="sfx"></button></div>
-      <button id="resume" hidden>Продолжить</button>
+      <div id="audio-prefs" hidden><button id="music"></button><button id="sfx"></button><button id="setup">Геймпад и ТВ</button></div>
+      <button id="resume" data-first hidden>Продолжить</button>
       <button id="restart" hidden>Начать заново</button>
+      <button id="map-link" hidden>К карте</button>
       <a href="../">В меню 2D</a>
     </div>
   </section>
